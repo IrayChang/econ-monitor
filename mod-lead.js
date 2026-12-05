@@ -37,7 +37,7 @@
   const chart = o => draws.push(() => {
     const el = document.getElementById(o.id), axis = o.k ? extend(o.axis, o.k) : o.axis;
     const series = o.series.map(s => ({ ...s, v: s.v.length < axis.length ? pad(s.v, axis.length - s.v.length) : s.v, axis: s.axis || 'L' }));
-    hv(el, { W: 460, H: 330, months: axis, start: Math.max(0, axis.indexOf(o.from)), title: o.title, sub: o.sub, src: o.src, series, ref: o.ref, unit: o.unit, fmt: o.fmt });
+    hv(el, { W: 460, H: 330, months: axis, start: Math.max(0, axis.indexOf(o.from)), title: o.title, sub: o.sub, src: o.src, series, ref: o.ref, unit: o.unit, fmt: o.fmt, stack: o.stack });
   });
 
   // Cleveland Fed nowcast table: the months not yet published, plus the latest published one for comparison
@@ -95,6 +95,27 @@
     chart({ id: 'ld4', axis: LM, from: '2023-01', title: 'Payroll Income: BLS Early Read vs. BEA', sub: '% change, year over year', src: 'BLS (CES); BEA',
       series: [{ name: 'Aggregate weekly payrolls (BLS)', v: yoy(m.AWP, 12), c: '--c2' }, { name: 'Wages and salaries (BEA)', v: YY('WAGE'), c: '--c1' }] });
     html += `<p class="note">房租的領先指標（Zillow ZORI）見 CPI 頁：PCE 的房租數字直接取自 CPI。資料來源：BEA 個人所得與支出；總週薪資指數來自 BLS 就業報告，比 BEA 早約三週公布。</p>`;
+    // St. Louis Fed PCE inflation drivers: 12-month inflation = trend + demand shocks + supply shocks (percentage points)
+    if (m.SLC_TOT && lastI(m.SLC_TOT) >= 0) {
+      const add = (a, b) => a.map((v, t) => v == null || b[t] == null ? null : v + b[t]);
+      const sl = lastI(m.SLC_TOT), S = (p, k) => m[`${p}_${k}`][sl];
+      const share = p => { const ex = S(p, 'TOT') - S(p, 'TR'), sup = S(p, 'SC') + S(p, 'SP'); return ex > 0 ? sup / ex * 100 : null; };
+      const pct = v => v == null ? 'n.a.' : `${Math.round(v)}%`;
+      section('Supply vs. demand',
+        '聖路易聯準銀行把 PCE 年增率拆成三塊：趨勢（1990 年代與 2022–23 年的平均通膨，加上讓加總等於 BEA 公布值的小調整項）、需求衝擊、供給衝擊。做法是看 52 個 PCE 類別：價格高於預期且實質消費也高於預期，算需求衝擊；價格高於預期但消費低於預期，算供給衝擊；再依支出權重加總。「過去」是早先衝擊尚未消退的部分。這是聯準會研究人員的模型估計，不是官方統計，每月公布後會重算整段歷史。',
+        ['ld5', 'ld6'],
+        `${mzh(LM[sl])}核心 PCE 年增 <b>${f1(S('SLC', 'TOT'))}%</b>：趨勢 ${f1(S('SLC', 'TR'))}、需求 ${f1(S('SLC', 'DC') + S('SLC', 'DP'))}、供給 <b>${f1(S('SLC', 'SC') + S('SLC', 'SP'))}</b> 個百分點，超出趨勢的部分約 <b>${pct(share('SLC'))}</b> 來自供給衝擊。整體 PCE 年增 ${f1(S('SLH', 'TOT'))}%，供給衝擊占超額部分約 ${pct(share('SLH'))}。`);
+      const rowsS = [['需求衝擊：當期', 'DC'], ['需求衝擊：過去', 'DP'], ['供給衝擊：當期', 'SC'], ['供給衝擊：過去', 'SP']];
+      const c12 = sl - 12 >= 0 ? sl - 12 : -1;
+      html += `<div class="tblw"><table><thead><tr><th>年增率，百分點</th><th>核心 ${mlab(LM[sl])} ${LM[sl].slice(2, 4)}</th><th>核心 一年前</th><th>整體 ${mlab(LM[sl])} ${LM[sl].slice(2, 4)}</th><th>整體 一年前</th></tr></thead><tbody>` +
+        [['PCE 年增率', 'TOT'], ['趨勢', 'TR'], ...rowsS].map(([zh, k]) => `<tr><td>${zh}</td>${['SLC', 'SLH'].map(p => `<td>${f1(m[`${p}_${k}`][sl])}</td><td>${f1(at(m[`${p}_${k}`], c12))}</td>`).join('')}</tr>`).join('') +
+        `</tbody></table></div>`;
+      for (const [id, p, nm] of [['ld5', 'SLC', 'Core PCE'], ['ld6', 'SLH', 'PCE']])
+        chart({ id, axis: LM, from: '2023-10', stack: 1, title: `${nm} Inflation: Supply vs. Demand`, sub: 'Contributions to 12-month % change, percentage points', src: 'Federal Reserve Bank of St. Louis; BEA',
+          series: [{ name: 'Trend', v: m[`${p}_TR`], c: '--axis' }, { name: 'Demand shocks', v: add(m[`${p}_DC`], m[`${p}_DP`]), c: '--c1' },
+            { name: 'Supply shocks', v: add(m[`${p}_SC`], m[`${p}_SP`]), c: '--c2' }, { name: `${nm}, % y/y`, v: m[`${p}_TOT`], c: '--ink', line: 1 }] });
+      html += `<p class="note">資料來源：聖路易聯準銀行 PCE Inflation Drivers（stlouisfed.org/research/pce-inflation-drivers），研究人員依 BEA 資料計算；每月 PCE 公布後數天更新，歷史值會跟著重算。</p>`;
+    }
   }
   if (DK === 'ppi') {
     const pg = yoy(m.PPI_G, 12), ip = m.ISM_P, il = lastI(ip), gl = lastI(pg);

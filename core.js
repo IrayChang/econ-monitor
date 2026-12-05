@@ -64,8 +64,14 @@ function hv(el, o) {
     const ss = o.series.filter(q => q.axis === side);
     if (!ss.length) continue;
     // o.bands: shaded ranges [{ name, lo, hi, c, op }] on the left axis (confidence bands)
-    let [lo, hi] = ext(ss.map(q => q.v).concat(side === 'L' ? (o.bands || []).flatMap(b => [b.lo, b.hi]) : []), s, e);
-    if (o.bar || (lo > 0 && o.zero)) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    // o.stack: series without `line` are stacked bars (positives up, negatives down); `line` series are drawn over them
+    const sv = o.stack ? (() => { const bs = ss.filter(q => !q.line), P = [], N = [];
+      for (let i = 0; i < MO.length; i++) { let p = 0, m = 0, any = false; for (const q of bs) { const v = q.v[i]; if (v == null) continue; any = true; if (v > 0) p += v; else m += v; }
+        P.push(any ? p : null); N.push(any ? m : null); }
+      return [P, N, ...ss.filter(q => q.line).map(q => q.v)]; })() : ss.map(q => q.v);
+    let [lo, hi] = ext(sv.concat(side === 'L' ? (o.bands || []).flatMap(b => [b.lo, b.hi]) : []), s, e);
+    if (o.bar || o.stack || (lo > 0 && o.zero)) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (o.stack) hi += (hi - lo) * 0.12 * o.series.length;   // headroom for the legend, which sits top left over the plot
     const t = nice(lo, hi, 5);
     axes[side] = { ...t, Y: v => y1 - (v - t.lo) / (t.hi - t.lo) * (y1 - y0) };
   }
@@ -116,9 +122,18 @@ function hv(el, o) {
   }
   // series
   const nb = o.bar ? o.series.length : 0; let bk = 0;
-  for (const q of o.series) {
+  const posB = [], negB = [];   // running tops of the stacked bars, by period
+  for (const q of [...o.series.filter(q => !(o.stack && q.line)), ...o.series.filter(q => o.stack && q.line)]) {
     const A = axes[q.axis], col = css(q.c);
-    if (o.bar) {
+    if (o.stack && !q.line) {
+      const bw = Math.max(1, Math.min(28, xw * 0.72));
+      for (let i = s; i <= e; i++) if (q.v[i] != null) {
+        const v = q.v[i], base = v >= 0 ? (posB[i] || 0) : (negB[i] || 0), top = base + v;
+        if (v >= 0) posB[i] = top; else negB[i] = top;
+        const ya = A.Y(Math.max(base, top)), yb = A.Y(Math.min(base, top));
+        g += `<rect x="${X(i) - bw / 2}" y="${ya}" width="${bw}" height="${Math.max(.6, yb - ya)}" fill="${col}"/>`;
+      }
+    } else if (o.bar) {
       const bw = Math.max(1, Math.min(28, xw * 0.72 / nb)), off = (bk - (nb - 1) / 2) * bw; bk++;
       for (let i = s; i <= e; i++) if (q.v[i] != null) {
         const ya = A.Y(Math.max(0, q.v[i])), yb = A.Y(Math.min(0, q.v[i]));
@@ -139,7 +154,7 @@ function hv(el, o) {
   g += `<text x="${W / 2}" y="31" font-size="11" text-anchor="middle" style="fill:${css('--ink')}">${esc(o.sub)}</text>`;
   o.series.forEach((q, k) => {
     const ly = y0 + 12 + k * 14, col = css(q.c);
-    g += o.bar ? `<rect x="${x0 + 7}" y="${ly - 6}" width="12" height="7" fill="${col}"/>`
+    g += o.bar || (o.stack && !q.line) ? `<rect x="${x0 + 7}" y="${ly - 6}" width="12" height="7" fill="${col}"/>`
       : `<line x1="${x0 + 6}" x2="${x0 + 20}" y1="${ly - 3}" y2="${ly - 3}" stroke="${col}" stroke-width="1.6" ${q.dash ? 'stroke-dasharray="4 2.5"' : ''}/>`;
     g += `<text x="${x0 + 25}" y="${ly}" font-size="11" style="fill:${col}">${esc(q.name)}${q.nsa ? ' (NSA)' : ''}${dual ? ` (${q.axis})` : ''}</text>`;
   });
