@@ -3,6 +3,8 @@ const ROUTES = { overview: 'ov', cpi: 'tree', pce: 'tree', ppi: 'tree', nfp: 'tr
 const NAV = [['', [['overview', 'Overview']]], ['Inflation', [['cpi', 'CPI'], ['pce', 'PCE'], ['ppi', 'PPI']]], ['Labor', [['nfp', 'Payrolls'], ['pulse', 'Claims']]],
   ['Activity', [['retail', 'Retail'], ['gdp', 'GDP']]], ['Surveys', [['ism', 'ISM'], ['spgi', 'S&P PMI']]], ['Fed', [['policy', 'Policy'], ['liquidity', 'Balance sheet & reserves']]], ['Markets', [['money', 'Money markets'], ['treasuries', 'Treasuries']]]];
 const DK = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'overview', MOD = ROUTES[DK];
+const V2 = DK !== 'overview';   // the reading layout (key points first, sections folded); the Overview keeps its own dashboard
+if (V2) document.documentElement.classList.add('v2');
 addEventListener('hashchange', () => location.reload());
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const f1 = v => v == null || !isFinite(v) ? 'n.a.' : (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
@@ -359,5 +361,67 @@ function mount(id) { document.getElementById('app').appendChild(document.getElem
 })();
 (function load() {
   const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
-  add(`data-${MOD}.js`).then(() => add(`mod-${MOD}.js`)).then(() => add('data-lead.js')).then(() => add('mod-lead.js')).catch(() => { document.getElementById('app').textContent = '資料載入失敗，請重新整理。'; });
+  add(`data-${MOD}.js`).then(() => add(`mod-${MOD}.js`)).then(() => add('data-lead.js')).then(() => add('mod-lead.js')).then(() => { if (V2) layoutV2(); })
+    .catch(() => { document.getElementById('app').textContent = '資料載入失敗，請重新整理。'; });
 })();
+
+/* ---------- reading layout: key points and key charts first, every other section folded ---------- */
+// Each section becomes a <details> whose summary shows its title and the first sentence of its own text, so a folded page
+// still reads as a list of findings. Method notes (p.how) fold into a small "方法說明" toggle. Open sections are remembered.
+function layoutV2() {
+  const app = document.getElementById('app'), root = app.firstElementChild?.parentElement === app && app.children.length === 1 ? app.firstElementChild : app;
+  const unwrap = el => { while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el); };
+  // a scroll to anything inside a folded section opens that section first (Snapshot rows jump to Components, and so on)
+  const siv = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (...a) { for (let d = this.closest('details:not([open])'); d; d = d.parentElement?.closest('details:not([open])')) d.open = true; return siv.apply(this, a); };
+  // key points: the page's own data-driven panel (CPI, PCE); otherwise its opening narrative moves into the same panel
+  const hd = document.getElementById('hd'); let kp = document.getElementById('kp');
+  if (!kp || kp.hidden) {
+    const src = ['p1', 'gp1', 'sp1', 'cp1', 'mp1', 'up1', 'lp1', 'pp1'].map(id => document.getElementById(id)).find(e => e && e.textContent.trim());
+    if (src && hd) {
+      if (!kp) { kp = document.createElement('section'); kp.id = 'kp'; kp.className = 'kp'; }
+      kp.classList.add('kpx'); kp.innerHTML = '<h2>重點</h2>';
+      while (src.firstChild) kp.appendChild(src.firstChild);
+      kp.hidden = false; hd.after(kp);
+    }
+  }
+  const lead = document.getElementById('lead'); if (lead) unwrap(lead);
+  for (const s of [...root.querySelectorAll(':scope > section:not(.kp)')]) if (!s.hidden && s.querySelector('h2.sec')) unwrap(s);
+  // key charts: the first chart row of the Analysis section moves up under the key points
+  const ana = [...root.querySelectorAll(':scope > h2.sec')].find(h => h.textContent.trim() === 'Analysis');
+  let key = ana; while (key && !(key.classList && key.classList.contains('charts'))) key = key.nextElementSibling;
+  const anchor = document.getElementById('k3') || (kp && !kp.hidden ? kp : hd);
+  if (key && anchor) { const h = document.createElement('h2'); h.className = 'keyh'; h.textContent = '關鍵圖'; anchor.after(h); h.after(key); }
+  // method notes
+  for (const p of [...root.querySelectorAll('p.how')]) {
+    const d = document.createElement('details'); d.className = 'howd';
+    d.innerHTML = '<summary>方法說明</summary>'; p.replaceWith(d); d.appendChild(p);
+  }
+  // fold every section from its h2 to the next one; the page note stays outside at the end
+  const store = k => 'hvdemo.' + DK + '.fold.' + k;
+  const kids = [...root.children]; let cur = null;
+  for (const el of kids) {
+    if (el.id === 'note') { cur = null; continue; }
+    if (el.matches && el.matches('h2.sec')) {
+      const title = el.textContent.trim(), d = document.createElement('details'), s = document.createElement('summary'), body = document.createElement('div');
+      d.className = 'fold'; body.className = 'fb'; el.before(d); s.appendChild(el); d.append(s, body); cur = { d, s, body, title }; continue;
+    }
+    if (cur) cur.body.appendChild(el);
+  }
+  for (const d of root.querySelectorAll('details.fold')) {
+    const title = d.querySelector('summary h2').textContent.trim();
+    // the section's own finding if it has one, else the first line of its method note (sections that are tables or tools)
+    const src = [...d.querySelectorAll('.fb .lede, .fb > p:not(.note):not(.how):not(.hlg), .fb #p1 p, .fb #brdTxt')].find(p => p.textContent.trim().length > 8)
+      || [...d.querySelectorAll('.fb p.how')].find(p => p.textContent.trim().length > 8);
+    // a section left with only charts lists their titles (each chart's title is its first 12.5px line)
+    const titles = [...d.querySelectorAll('.fb .hv svg')].map(s => s.querySelector('text[font-size="12.5"]')?.textContent.trim()).filter(Boolean);
+    const line = src ? (t => { const cut = t.search(/[。；]/); return cut > 0 && cut < 90 ? t.slice(0, cut + 1) : t.slice(0, 80) + (t.length > 80 ? '…' : ''); })(src.textContent.trim())
+      : titles.length ? '圖表：' + [...new Set(titles)].join('、') : '';
+    if (line) { const fs = document.createElement('span'); fs.className = 'fs'; fs.textContent = line; d.querySelector('summary').appendChild(fs); }
+    // open by default: the first section, and the second too when no key charts were lifted above the sections
+    const order = [...root.querySelectorAll('details.fold')].indexOf(d);
+    let open = order === 0 || (order === 1 && !key); try { const v = localStorage.getItem(store(title)); if (v) open = v === '1'; } catch (e) {}
+    d.open = open;
+    d.addEventListener('toggle', () => { try { localStorage.setItem(store(title), d.open ? '1' : '0'); } catch (e) {} });
+  }
+}

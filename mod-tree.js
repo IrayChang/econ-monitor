@@ -317,6 +317,34 @@ if (DK === 'ppi') document.getElementById('p2').innerHTML = `
 else if (KIND === 'price') document.getElementById('p2').innerHTML = `
 <p>核心項目中，${nm(IDX[SV])}月增 ${f1(MM(SV)[L])}%，${yz(Y(SV)[L])}；其中${K.exZh}${chg(MM(SH)[L])}，${yz(Y(SH)[L])}${trendY(Y(SH)[L], Y(SH)[L - 12]) ? `，過去一年${trendY(Y(SH)[L], Y(SH)[L - 12])}` : ''}。${nm(IDX[GD])}月增 ${sg(MM(GD)[L])}%，${yz(Y(GD)[L])}。</p>`;
 
+/* ---------- key points (CPI and PCE): pace, where this month's core came from, and the month's outliers ---------- */
+if ((DK === 'cpi' || DK === 'pce') && document.getElementById('kp')) (function keyPoints() {
+  const iC = IDX[C], a3 = ann(iC, 3), a6 = ann(iC, 6), w = i => IT[i].w;
+  // 1. pace: the 3-month annualized rate against the 6-month one; the 12-month rate when a year-ago index exists
+  // said as a comparison of the two windows, so it cannot read as a contradiction of the headline's month-on-month verb
+  const d36 = a3 != null && a6 != null ? a3 - a6 : null, way = d36 == null ? '' : d36 > 0.3 ? '，近 3 個月的速度快於近半年' : d36 < -0.3 ? '，近 3 個月的速度慢於近半年' : '，近 3 個月與近半年的速度相近';
+  const p1 = `核心 ${K.tab} ${mzh(lm)}月增 <b>${f1(mC)}%</b>，3 個月年化 <b>${f1(a3)}%</b>、6 個月年化 ${f1(a6)}%${way}` +
+    (yC == null ? `（年增率無法計算：${mzh(M[L - 12])}沒有官方指數）。` : `；年增 ${f1(yC)}%，聯準會目標 2%。`);
+  // 2. sources: each block's contribution to core m/m = its m/m x its weight / core's weight (weights are relative importance in all items)
+  const parts = [[SH, '住房'], [K.sc, '核心服務（不含住房）'], [GD, '核心商品']].filter(([n]) => IDX[n] != null && w(IDX[n]) != null && MM(n)[L] != null)
+    .map(([n, z]) => [z, MM(n)[L] * w(IDX[n]) / w(iC), MM(n)[L]]);
+  const top = [...parts].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+  const p2 = parts.length ? `核心月增的來源：` + parts.map(([z, c, m]) => `${z} ${c >= 0 ? '+' : '−'}${Math.abs(c).toFixed(2)} 個百分點（本身月增 ${f1(m)}%）`).join('、') +
+    `。最大來源是<b>${top[0]}</b>。` : '';
+  // 3. outliers: core leaf items whose m/m is at least twice their usual swing away from the 2016-19 norm, ranked by how much
+  // they moved core this month (m/m x weight / core weight), so a tiny item with a freak print does not crowd out one that matters
+  const under = i => { for (let j = parentOf(i); j != null; j = parentOf(j)) if (j === iC) return true; return false; };
+  const odd = IT.map((it, i) => i).filter(i => !stackKids(i).length && w(i) != null && under(i))
+    .map(i => { const mm = val(i, 'mom').v; return [i, mm[L], heatZ(mm[L], heatStat(mm, M, L)), mm[L] == null ? null : mm[L] * w(i) / w(iC)]; })
+    .filter(x => x[1] != null && x[2] != null && Math.abs(x[2]) >= 2 && Math.abs(x[3]) >= 0.01).sort((a, b) => Math.abs(b[3]) - Math.abs(a[3])).slice(0, 2);
+  const p3 = odd.length ? `本月漲跌明顯異於平常、且對核心有影響的分項：` + odd.map(([i, m, z, c]) => `<b>${esc(IT[i].zh || nm(i))}</b> ${m >= 0 ? '+' : '−'}${Math.abs(m).toFixed(2)}%（對核心月增 ${c >= 0 ? '+' : '−'}${Math.abs(c).toFixed(2)} 個百分點；變動約為平常的 ${Math.abs(z).toFixed(1)} 倍）`).join('、') + '。'
+    : '本月沒有對核心有影響的分項明顯異於平常（變動都在平常的 2 倍以內，或對核心的影響小於 0.01 個百分點）。';
+  const li = (tag, html) => html ? `<li><span class="kpt">${tag}</span><span>${html}</span></li>` : '';
+  const el = document.getElementById('kp');
+  el.innerHTML = `<h2>這個月的重點</h2><ul>${li('動能', p1)}${li('來源', p2)}${li('異常', p3)}</ul>`;
+  el.hidden = false;
+})();
+
 /* ---------- non-price narratives ---------- */
 const zhn = i => IT[i].zh || nm(i);
 const chgS = v => v == null ? '資料缺' : Math.abs(v) < 0.05 ? '持平' : (v > 0 ? '增加 ' : '減少 ') + f1(Math.abs(v)) + '%';
@@ -616,6 +644,7 @@ function selectItem(i, scrollTo) {
   const p = upOf(i), c = CH.ch5;
   if (c) { c.st.ids = [{ i, ax: 'L' }]; if (p != null && p !== i) c.st.ids.push({ i: p, ax: 'L' }); c.save(); }
   drawStack(); drawTable();
+  if (scrollTo) document.getElementById(scrollTo).closest('details')?.setAttribute('open', '');   // a folded section opens before it is scrolled to
   if (scrollTo) document.getElementById(scrollTo).scrollIntoView({ behavior: 'smooth', block: scrollTo === 'compo' ? 'start' : 'nearest' });
 }
 document.getElementById('stk').addEventListener('click', ev => {
