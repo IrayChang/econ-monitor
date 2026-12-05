@@ -286,6 +286,47 @@ seriesChart('la1', { ...wopt({ title: 'Reserves as a Share of Bank Assets', sub:
   tb.addEventListener('click', ev => { const b = ev.target.closest('button[data-r]'); if (!b) return; r = b.dataset.r; store.set('la3', r); draw(); });
   draw(); SC.la3 = { draw };
 })();
+// Financial conditions: Chicago Fed NFCI (contributions stacked, index and adjusted index as lines) and the San Francisco Fed
+// proxy funds rate against the effective funds rate; both weekly, dated the Friday each week ends, on their own axis
+(function finConditions() {
+  const FD = Q.fdates || [], f_ = k => (Q.f || {})[k] || FD.map(() => null);
+  const NF = f_('NFCI'), NR = f_('NFCI_R'), NC = f_('NFCI_C'), NL = f_('NFCI_L'), AN = f_('ANFCI'), PF = f_('PFR'), PE = f_('PFR_EFFR');
+  const LF = lastI(NF), LP = lastI(PF); if (LF < 0 && LP < 0) return;
+  document.getElementById('fcSec').hidden = false;
+  const yAgo = (a, t) => { const cut = `${+FD[t].slice(0, 4) - 1}${FD[t].slice(4)}`; let j = -1; for (let i = 0; i <= t; i++) if (FD[i] <= cut && a[i] != null) j = i; return j; };
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+  let txt = '';
+  if (LF >= 0) {
+    const p1 = LF - 1, p4 = LF - 4, ya = yAgo(NF, LF);
+    txt += `截至 ${fmtDate(FD[LF])} 當週，NFCI 為 <b>${f2(NF[LF])}</b>（${NF[LF] < 0 ? '比歷史平均寬鬆' : '比歷史平均緊'}），較前週 ${sg(NF[LF] - NF[p1])}、較 4 週前 ${sg(NF[LF] - NF[p4])}，一年前為 ${f2(NF[ya])}。` +
+      `三類貢獻：風險 ${f2(NR[LF])}、信用 ${f2(NC[LF])}、槓桿 ${f2(NL[LF])}。調整後的 ANFCI 為 ${f2(AN[LF])}，${AN[LF] < 0 ? '以目前的景氣而言金融條件也偏寬鬆' : '以目前的景氣而言金融條件偏緊'}。`;
+  }
+  if (LP >= 0) {
+    const gap = PF[LP] - PE[LP], ya = yAgo(PF, LP), g0 = ya >= 0 ? PF[ya] - PE[ya] : null;
+    txt += `舊金山聯準銀行的代理聯邦資金利率（${fmtDate(FD[LP])} 當週）為 <b>${f2(PF[LP])}%</b>，EFFR ${f2(PE[LP])}%，高出 <b>${f2(gap)}</b> 個百分點${g0 == null ? '' : `（一年前高出 ${f2(g0)}）`}，代表整體金融條件${gap > 0 ? '比政策利率本身所代表的更緊' : '比政策利率本身所代表的更寬鬆'}。`;
+  }
+  document.getElementById('lfc').innerHTML = txt;
+  const RR = { '2Y': 2, '5Y': 5, '10Y': 10, Max: 0 };
+  const ranged = (id, def, build) => {
+    const el = document.getElementById(id); el.innerHTML = '<div class="plot"></div><div class="tb"></div>';
+    const plot = el.querySelector('.plot'), tb = el.querySelector('.tb'), L = build.last;
+    let r = store.get(id) || def; if (!(r in RR)) r = def;
+    const draw = () => {
+      const first = FD.findIndex((_, i) => build.series.some(s => s.v[i] != null));
+      const cut = RR[r] ? `${+FD[L].slice(0, 4) - RR[r]}${FD[L].slice(4)}` : '', start = Math.max(first, FD.findIndex(m => m > cut));
+      hv(plot, { W: 460, H: 330, months: FD.slice(0, L + 1), start, title: build.title, sub: build.sub, src: build.src, stack: build.stack, ref: build.ref,
+        series: build.series.map(s => ({ ...s, v: s.v.slice(0, L + 1), axis: 'L' })), fmt: v => v.toFixed(2) });
+      tb.innerHTML = `<span class="seg" role="group" aria-label="Range">${Object.keys(RR).map(k => `<button type="button" data-r="${k}" aria-pressed="${k === r}">${k}</button>`).join('')}</span>`;
+    };
+    tb.addEventListener('click', ev => { const b = ev.target.closest('button[data-r]'); if (!b) return; r = b.dataset.r; store.set(id, r); draw(); });
+    refit(el, draw); draw(); SC[id] = { draw };
+  };
+  if (LF >= 0) ranged('lf1', '5Y', { last: LF, stack: 1, title: 'Chicago Fed National Financial Conditions Index', sub: 'Contributions to the index; positive = tighter than average', src: 'Federal Reserve Bank of Chicago',
+    series: [{ name: 'Risk', v: NR, c: '--c2' }, { name: 'Credit', v: NC, c: '--c1' }, { name: 'Leverage', v: NL, c: '--c3' },
+      { name: 'NFCI', v: NF, c: '--ink', line: 1 }, { name: 'Adjusted NFCI', v: AN, c: '--c4', line: 1, dash: 1 }] });
+  if (LP >= 0) ranged('lf2', 'Max', { last: LP, title: 'Proxy Funds Rate vs. Effective Funds Rate', sub: '%, weekly', src: 'Federal Reserve Bank of San Francisco',
+    series: [{ name: 'Proxy funds rate', v: PF, c: '--c2' }, { name: 'Effective federal funds rate', v: PE, c: '--c1' }] });
+})();
 seriesChart('la4', dopt({ title: 'Repo Rates vs. the SRP Ceiling', sub: 'SOFR Percentiles Less SRP Rate, bp', r: '1Y', ref: 0, hl: HL, ids: [{ k: 's75srp' }, { k: 's99srp' }, { k: 's25srp' }] }));
 seriesChart('la6', dopt({ title: 'Share of SOFR Volume at or Above IORB', sub: '%, 20-Day Avg.; Bounds from SOFR Percentiles', r: 'Max', ids: [{ k: 'shl' }, { k: 'shh' }] }));
 seriesChart('la5', dopt({ title: 'Rate Volatility Around IORB', sub: '15-Day Rolling Std. Dev., bp', r: '2Y', ids: [{ k: 'esd' }, { k: 'tsd' }] }));
