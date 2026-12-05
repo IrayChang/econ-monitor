@@ -64,7 +64,8 @@ const lastOn = (a, t) => { for (let j = t; j >= 0; j--) if (a[j] != null) return
 
 document.getElementById('dt').textContent = `Week ending ${fmtDate(WK[LW])} · Daily to ${fmtDate(DY[LD])}`;
 const tS = lastOn(SOFR, LD), sp = S_IORB[tS];
-document.getElementById('hd').textContent = `銀行準備金 ${tn(RES[LW])} 兆美元，聯準會總資產 ${tn(WALCL[LW])} 兆，SOFR ${sp > 0 ? '高於' : sp < 0 ? '低於' : '等於'} IORB ${Math.abs(sp)} bp`;
+const tRR = lastI(RESR);
+document.getElementById('hd').textContent = `銀行準備金 ${tn(RES[LW])} 兆美元，聯準會總資產 ${tn(WALCL[LW])} 兆` + (tRR >= 0 ? `，準備金占銀行總資產 ${RESR[tRR].toFixed(2)}%` : '');
 
 // narrative: balance sheet, liabilities, rates ($ bn shown as 億美元: 1 bn = 10 億)
 (function lede() {
@@ -90,7 +91,7 @@ document.getElementById('hd').textContent = `銀行準備金 ${tn(RES[LW])} 兆�
     : a13 < -5 ? '資產負債表仍在縮減' : '';
   document.getElementById('lp1').innerHTML = `<p>截至 ${fmtDate(WK[LW])}，銀行準備金 ${tn(RES[LW])} 兆美元，較前週${ud(r1.dRes)} ${y(r1.dRes)}（${brk(r1)}）${why(r1)}。過去 4 週${ud(r4.dRes)} ${y(r4.dRes)}（${brk(r4)}）${why(r4)}。財政部 TGA 為 ${tn(TGAW[LW])} 兆；繳稅日與公債交割日 TGA 上升會把資金從銀行體系抽走，單週數百億美元的準備金波動多半由此而來。ON RRP（不含外國官方）只剩 ${y(RRP[tR])}（${fmtDate(DY[tR])}），先前的閒置資金緩衝已幾乎用完，TGA 的波動現在直接反映在準備金上。${debtLimit(y)}</p>
 <p>資產端：聯準會總資產 ${tn(WALCL[LW])} 兆美元，過去 13 週平均每月${ud(a13)} ${y(a13)}；公債 ${tn(UST[LW])} 兆（其中國庫券 ${fb(BILLS[LW] * 10)} 億美元，每月${ud(b13)} ${y(b13)}）、MBS ${tn(MBS[LW])} 兆（每月${ud(m13)} ${y(m13)}）。${bal}${bal ? '。' : ''}</p>
-<p>利率：${fmtDate(DY[tS])} SOFR ${f2(SOFR[tS])}%、EFFR ${f2(EFFR[tE])}%、IORB ${f2(IORB[tS])}%、ON RRP ${f2(RRPR[lastOn(RRPR, LD)])}%、常備附買回操作（SRP）利率 ${f2(SRFR[lastOn(SRFR, LD)])}%。SOFR 減 IORB 為 ${sbp(sp)} bp，近 20 個交易日平均 ${sbp(a20)} bp${a20 > 2 ? '，附買回市場資金偏緊' : a20 < -2 ? '，附買回市場資金寬鬆' : '，資金大致充足但已不寬鬆'}。SRP ${SRF[tF] >= 0.05 ? `${fmtDate(DY[tF])} 使用 ${y(SRF[tF])}` : `${fmtDate(DY[tF])} 未被使用`}。</p>` + ample();
+<p>附買回壓力：${fmtDate(DY[tS])} SOFR 減 IORB 為 ${sbp(sp)} bp，近 20 個交易日平均 ${sbp(a20)} bp${a20 > 2 ? '，附買回市場資金偏緊' : a20 < -2 ? '，附買回市場資金寬鬆' : '，資金大致充足但已不寬鬆'}。SRP ${SRF[tF] >= 0.05 ? `${fmtDate(DY[tF])} 使用 ${y(SRF[tF])}` : `${fmtDate(DY[tF])} 未被使用`}。各隔夜利率與目標區間見 <a href="#money">Money markets</a>，政策利率見 <a href="#policy">Policy</a>。</p>` + ample();
 })();
 
 // debt limit: said only when it could drive the TGA within about six months at the past 3 months' pace of borrowing, or already binds
@@ -136,9 +137,8 @@ function ample() {
   for (const [n, zh, a] of wrows) h += `<tr><td>${n} <span class="note">${zh}</span></td><td class="vl"><b>${fb1(a[LW])}</b></td>` +
     [1, 4, 13, 52].map((k, j) => `<td${j ? '' : ' class="vl"'}>${sgb(chg(a, k)[LW])}</td>`).join('') + `<td class="vl" style="padding:2px 9px">${sparkline(a.slice(0, LW + 1), 52)}</td></tr>`;
   document.getElementById('lw').innerHTML = h + '</tbody>';
-  const drows = [['SOFR', '擔保隔夜融資利率', SOFR, '%'], ['Effective fed funds rate (EFFR)', '有效聯邦資金利率', EFFR, '%'], ['Interest on reserve balances (IORB)', '準備金利率', IORB, '%'],
-    ['ON RRP offering rate', '隔夜逆回購利率（下限）', RRPR, '%'], ['Standing repo operations (SRP) rate', '常備附買回操作利率（上限）', SRFR, '%'],
-    ['SOFR − IORB', 'bp', S_IORB, 'bp'], ['EFFR − IORB', 'bp', E_IORB, 'bp'], ['SOFR 99th percentile − IORB', 'bp', S99_IORB, 'bp'], ['TGCR − IORB', 'bp', T_IORB, 'bp'],
+  // rate levels live on Money markets and Policy; this table keeps the spreads that signal reserve scarcity and the quantities
+  const drows = [['SOFR − IORB', 'bp', S_IORB, 'bp'], ['EFFR − IORB', 'bp', E_IORB, 'bp'], ['SOFR 99th percentile − IORB', 'bp', S99_IORB, 'bp'], ['TGCR − IORB', 'bp', T_IORB, 'bp'],
     ['SOFR 75th percentile − SRP rate', 'bp, 上限壓力', S75_SRP, 'bp'], ['EFFR − IORB, 15-day volatility', 'bp, 標準差', E_SD, 'bpf'],
     ['SOFR volume', '$ bn', SOFRV, '$'], ['ON RRP take-up', '$ bn', RRP, '$'], ['Standing repo operations (SRP) take-up', '$ bn', SRF, '$'], ['TGA closing balance', '$ bn, Daily Treasury Statement', TGA, '$'],
     ['Debt limit headroom', '$ bn, 法定上限 − 受上限約束的債務', HEAD, '$']];
@@ -286,47 +286,7 @@ seriesChart('la1', { ...wopt({ title: 'Reserves as a Share of Bank Assets', sub:
   tb.addEventListener('click', ev => { const b = ev.target.closest('button[data-r]'); if (!b) return; r = b.dataset.r; store.set('la3', r); draw(); });
   draw(); SC.la3 = { draw };
 })();
-// Financial conditions: Chicago Fed NFCI (contributions stacked, index and adjusted index as lines) and the San Francisco Fed
-// proxy funds rate against the effective funds rate; both weekly, dated the Friday each week ends, on their own axis
-(function finConditions() {
-  const FD = Q.fdates || [], f_ = k => (Q.f || {})[k] || FD.map(() => null);
-  const NF = f_('NFCI'), NR = f_('NFCI_R'), NC = f_('NFCI_C'), NL = f_('NFCI_L'), AN = f_('ANFCI'), PF = f_('PFR'), PE = f_('PFR_EFFR');
-  const LF = lastI(NF), LP = lastI(PF); if (LF < 0 && LP < 0) return;
-  document.getElementById('fcSec').hidden = false;
-  const yAgo = (a, t) => { const cut = `${+FD[t].slice(0, 4) - 1}${FD[t].slice(4)}`; let j = -1; for (let i = 0; i <= t; i++) if (FD[i] <= cut && a[i] != null) j = i; return j; };
-  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
-  let txt = '';
-  if (LF >= 0) {
-    const p1 = LF - 1, p4 = LF - 4, ya = yAgo(NF, LF);
-    txt += `截至 ${fmtDate(FD[LF])} 當週，NFCI 為 <b>${f2(NF[LF])}</b>（${NF[LF] < 0 ? '比歷史平均寬鬆' : '比歷史平均緊'}），較前週 ${sg(NF[LF] - NF[p1])}、較 4 週前 ${sg(NF[LF] - NF[p4])}，一年前為 ${f2(NF[ya])}。` +
-      `三類貢獻：風險 ${f2(NR[LF])}、信用 ${f2(NC[LF])}、槓桿 ${f2(NL[LF])}。調整後的 ANFCI 為 ${f2(AN[LF])}，${AN[LF] < 0 ? '以目前的景氣而言金融條件也偏寬鬆' : '以目前的景氣而言金融條件偏緊'}。`;
-  }
-  if (LP >= 0) {
-    const gap = PF[LP] - PE[LP], ya = yAgo(PF, LP), g0 = ya >= 0 ? PF[ya] - PE[ya] : null;
-    txt += `舊金山聯準銀行的代理聯邦資金利率（${fmtDate(FD[LP])} 當週）為 <b>${f2(PF[LP])}%</b>，EFFR ${f2(PE[LP])}%，高出 <b>${f2(gap)}</b> 個百分點${g0 == null ? '' : `（一年前高出 ${f2(g0)}）`}，代表整體金融條件${gap > 0 ? '比政策利率本身所代表的更緊' : '比政策利率本身所代表的更寬鬆'}。`;
-  }
-  document.getElementById('lfc').innerHTML = txt;
-  const RR = { '2Y': 2, '5Y': 5, '10Y': 10, Max: 0 };
-  const ranged = (id, def, build) => {
-    const el = document.getElementById(id); el.innerHTML = '<div class="plot"></div><div class="tb"></div>';
-    const plot = el.querySelector('.plot'), tb = el.querySelector('.tb'), L = build.last;
-    let r = store.get(id) || def; if (!(r in RR)) r = def;
-    const draw = () => {
-      const first = FD.findIndex((_, i) => build.series.some(s => s.v[i] != null));
-      const cut = RR[r] ? `${+FD[L].slice(0, 4) - RR[r]}${FD[L].slice(4)}` : '', start = Math.max(first, FD.findIndex(m => m > cut));
-      hv(plot, { W: 460, H: 330, months: FD.slice(0, L + 1), start, title: build.title, sub: build.sub, src: build.src, stack: build.stack, ref: build.ref,
-        series: build.series.map(s => ({ ...s, v: s.v.slice(0, L + 1), axis: 'L' })), fmt: v => v.toFixed(2) });
-      tb.innerHTML = `<span class="seg" role="group" aria-label="Range">${Object.keys(RR).map(k => `<button type="button" data-r="${k}" aria-pressed="${k === r}">${k}</button>`).join('')}</span>`;
-    };
-    tb.addEventListener('click', ev => { const b = ev.target.closest('button[data-r]'); if (!b) return; r = b.dataset.r; store.set(id, r); draw(); });
-    refit(el, draw); draw(); SC[id] = { draw };
-  };
-  if (LF >= 0) ranged('lf1', '5Y', { last: LF, stack: 1, title: 'Chicago Fed National Financial Conditions Index', sub: 'Contributions to the index; positive = tighter than average', src: 'Federal Reserve Bank of Chicago',
-    series: [{ name: 'Risk', v: NR, c: '--c2' }, { name: 'Credit', v: NC, c: '--c1' }, { name: 'Leverage', v: NL, c: '--c3' },
-      { name: 'NFCI', v: NF, c: '--ink', line: 1 }, { name: 'Adjusted NFCI', v: AN, c: '--c4', line: 1, dash: 1 }] });
-  if (LP >= 0) ranged('lf2', 'Max', { last: LP, title: 'Proxy Funds Rate vs. Effective Funds Rate', sub: '%, weekly', src: 'Federal Reserve Bank of San Francisco',
-    series: [{ name: 'Proxy funds rate', v: PF, c: '--c2' }, { name: 'Effective federal funds rate', v: PE, c: '--c1' }] });
-})();
+seriesChart('la7', dopt({ title: 'Secured and Unsecured Rates Less IORB', sub: 'Basis points', r: '1Y', ref: 0, hl: HL, ids: [{ k: 's_iorb' }, { k: 't_iorb' }, { k: 'e_iorb' }] }));
 seriesChart('la4', dopt({ title: 'Repo Rates vs. the SRP Ceiling', sub: 'SOFR Percentiles Less SRP Rate, bp', r: '1Y', ref: 0, hl: HL, ids: [{ k: 's75srp' }, { k: 's99srp' }, { k: 's25srp' }] }));
 seriesChart('la6', dopt({ title: 'Share of SOFR Volume at or Above IORB', sub: '%, 20-Day Avg.; Bounds from SOFR Percentiles', r: 'Max', ids: [{ k: 'shl' }, { k: 'shh' }] }));
 seriesChart('la5', dopt({ title: 'Rate Volatility Around IORB', sub: '15-Day Rolling Std. Dev., bp', r: '2Y', ids: [{ k: 'esd' }, { k: 'tsd' }] }));

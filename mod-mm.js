@@ -99,7 +99,6 @@ const dopt = (def, src) => ({ months: DY.slice(0, LD + 1), cat: DCAT, ranges: DR
   tb.addEventListener('click', ev => { const b = ev.target.closest('button[data-r]'); if (!b) return; r = b.dataset.r; store.set('mc1', r); draw(); });
   draw(); SC.mc1 = { draw };
 })();
-seriesChart('mc2', dopt({ title: 'Secured and Unsecured Rates Less IORB', sub: 'Basis points', r: '1Y', ref: 0, ids: [{ k: 's_iorb' }, { k: 't_iorb' }, { k: 'e_iorb' }] }));
 seriesChart('mc3', dopt({ title: 'Repo vs. Fed Funds: SOFR − EFFR', sub: 'Basis points', r: '2Y', ref: 0, ids: [{ k: 's_effr' }, { k: 't_b' }] }));
 seriesChart('mc4', dopt({ title: 'Term Rates: Bills vs. SOFR Averages', sub: '%', r: '2Y', ids: [{ k: 'b3' }, { k: 'sa90' }, { k: 'b6' }, { k: 'sa180' }] }, 'U.S. Treasury; Federal Reserve Bank of New York'));
 seriesChart('mc5', dopt({ title: 'Commercial Paper Rates', sub: '%', r: '2Y', ids: [{ k: 'cpn1' }, { k: 'cpf3' }, { k: 'cpa2' }, { k: 'b3' }] }, 'Federal Reserve Board (via FRED); U.S. Treasury'));
