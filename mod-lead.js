@@ -52,6 +52,44 @@
       `</tbody></table></div><p class="note">資料來源：克里夫蘭聯準銀行 Inflation Nowcasting；單位為百分比。</p>`;
   }
 
+  // Underlying inflation: Reserve Bank measures that drop or down-weight the month's extreme price changes
+  const comp = (a, k) => a.map((v, t) => { if (t < k - 1) return null; let p = 1; for (let j = t - k + 1; j <= t; j++) { if (a[j] == null) return null; p *= 1 + a[j] / 100; } return (p - 1) * 100; });
+  const annChg = (a, k) => comp(a, k).map(v => v == null ? null : ((1 + v / 100) ** (12 / k) - 1) * 100);   // from monthly % changes
+  const annIdx = (a, k) => a.map((v, t) => t >= k && v != null && a[t - k] ? ((v / a[t - k]) ** (12 / k) - 1) * 100 : null);   // from an index
+  function underlying(kind) {
+    const tbl = (rows, l) => `<div class="tblw"><table><thead><tr><th>% 變動</th><th>3 個月年化</th><th>6 個月年化</th><th>12 個月</th><th>一年前 12 個月</th></tr></thead><tbody>` +
+      rows.map(([zh, a3, a6, a12]) => `<tr><td>${zh}</td>${[a3, a6, a12].map(a => `<td>${a ? f1(a[l]) : 'n.a.'}</td>`).join('')}<td>${f1(at(a12, l - 12))}</td></tr>`).join('') + `</tbody></table></div>`;
+    if (kind === 'cpi') {
+      if (!m.CLV_MED || lastI(m.CLV_MED) < 0) return;
+      const l = lastI(m.CLV_MED), core = m.CPI_CORE, med = m.CLV_MED, trm = m.CLV_TRIM;
+      const c12 = yoy(core, 12), m12 = comp(med, 12), t12 = comp(trm, 12);
+      section('Underlying inflation',
+        '核心 CPI 只排除食品與能源，其他極端漲跌仍會影響它。克里夫蘭聯準銀行的 median CPI 取當月漲幅位於支出權重中位數的那個項目；16% 截尾平均 CPI 去掉漲幅最高與最低各 8% 權重的項目，再算加權平均。亞特蘭大聯準銀行把 CPI 項目依價格調整的頻率分成兩組：sticky（價格調整慢）與 flexible（價格常變動）。flexible 反映當下的價格衝擊，sticky 變動慢，較能看出通膨是否持續。',
+        ['ld3', 'ld4'],
+        `${mzh(LM[l])}年增：${c12[l] == null ? `核心 CPI 無法計算（${mzh(LM[l - 12])}沒有 CPI 資料）` : `核心 CPI <b>${f1(c12[l])}%</b>`}、median CPI <b>${f1(m12[l])}%</b>、截尾平均 CPI <b>${f1(t12[l])}%</b>、核心 sticky CPI <b>${f1(m.ATL_CSTK[l])}%</b>、flexible CPI ${f1(m.ATL_FLX[l])}%。3 個月年化：median ${f1(annChg(med, 3)[l])}%、截尾平均 ${f1(annChg(trm, 3)[l])}%、核心 sticky ${f1(m.ATL_CSTK3[l])}%。`);
+      html += tbl([['核心 CPI', annIdx(core, 3), annIdx(core, 6), c12], ['Median CPI（克里夫蘭）', annChg(med, 3), annChg(med, 6), m12], ['16% 截尾平均 CPI（克里夫蘭）', annChg(trm, 3), annChg(trm, 6), t12],
+        ['核心 sticky CPI（亞特蘭大）', m.ATL_CSTK3, null, m.ATL_CSTK], ['Sticky CPI（亞特蘭大）', m.ATL_STK3, null, m.ATL_STK], ['Flexible CPI（亞特蘭大）', m.ATL_FLX3, null, m.ATL_FLX]], l);
+      chart({ id: 'ld3', axis: LM, from: MF, title: 'Core, Median and Trimmed-Mean CPI', sub: '% change, 12 months', src: 'BLS; Federal Reserve Bank of Cleveland', ref: 2,
+        series: [{ name: 'Core CPI', v: c12, c: '--c1' }, { name: 'Median CPI', v: m12, c: '--c2' }, { name: '16% trimmed-mean CPI', v: t12, c: '--c3' }] });
+      chart({ id: 'ld4', axis: LM, from: MF, title: 'Sticky vs. Flexible Prices', sub: '% change, 12 months', src: 'Federal Reserve Bank of Atlanta', ref: 2,
+        series: [{ name: 'Core sticky-price CPI', v: m.ATL_CSTK, c: '--c1' }, { name: 'Sticky-price CPI', v: m.ATL_STK, c: '--c3' }, { name: 'Flexible-price CPI', v: m.ATL_FLX, c: '--c2' }] });
+      html += `<p class="note">資料來源：克里夫蘭聯準銀行 Median CPI（median 與 16% 截尾平均的月變化，季調；12 個月與年化數字由月變化連乘計算，與該行公布的 12 個月數字一致）；亞特蘭大聯準銀行 Sticky-Price CPI；核心 CPI 由本站的 BLS 季調指數計算。虛線為 2%。</p>`;
+    } else {
+      if (!m.DAL_TM12 || lastI(m.DAL_TM12) < 0) return;
+      const l = lastI(m.DAL_TM12), core = m.PCE_CORE, c12 = yoy(core, 12), c6 = annIdx(core, 6), h12 = yoy(m.PCE_ALL, 12);
+      section('Underlying inflation',
+        '達拉斯聯準銀行的截尾平均 PCE 每月把 PCE 各項目依漲幅排序，去掉支出權重最低 24% 與最高 31% 的項目，用中間的項目算加權平均。這兩個比例是依歷史資料挑選、讓它最貼近真正的核心通膨；該行指出它比「排除食品與能源」的核心 PCE 更適合衡量核心通膨。截尾平均明顯低於核心 PCE，代表漲幅集中在少數項目；兩者接近，代表漲價普遍。',
+        ['ld7', 'ld8'],
+        `${mzh(LM[l])}截尾平均 PCE 年增 <b>${f1(m.DAL_TM12[l])}%</b>，核心 PCE ${f1(c12[l])}%，相差 ${f1(c12[l] - m.DAL_TM12[l])} 個百分點；6 個月年化 <b>${f1(m.DAL_TM6[l])}%</b>（核心 ${f1(c6[l])}%），單月年化 ${f1(m.DAL_TM1[l])}%。`);
+      html += tbl([['核心 PCE', annIdx(core, 3), c6, c12], ['截尾平均 PCE（達拉斯）', null, m.DAL_TM6, m.DAL_TM12], ['整體 PCE', annIdx(m.PCE_ALL, 3), annIdx(m.PCE_ALL, 6), h12]], l);
+      chart({ id: 'ld7', axis: LM, from: MF, title: 'Trimmed-Mean PCE vs. Core PCE', sub: '% change, 12 months', src: 'Federal Reserve Bank of Dallas; BEA', ref: 2,
+        series: [{ name: 'Core PCE', v: c12, c: '--c1' }, { name: 'Trimmed-mean PCE', v: m.DAL_TM12, c: '--c2' }, { name: 'PCE', v: h12, c: '--c3' }] });
+      chart({ id: 'ld8', axis: LM, from: '2022-01', title: 'Trimmed-Mean PCE: Recent Pace', sub: '% change, 6 months annualized', src: 'Federal Reserve Bank of Dallas; BEA', ref: 2,
+        series: [{ name: 'Core PCE', v: c6, c: '--c1' }, { name: 'Trimmed-mean PCE', v: m.DAL_TM6, c: '--c2' }] });
+      html += `<p class="note">資料來源：達拉斯聯準銀行 Trimmed Mean PCE Inflation Rate（年化率，該行公布的數字；截尾平均沒有 3 個月數字）；核心與整體 PCE 由本站的 BEA 季調指數計算。虛線為 2%。</p>`;
+    }
+  }
+
   // ---------- pages ----------
   const MF = '2016-01', QF = '2016-Q1';
   if (DK === 'cpi') {
@@ -72,6 +110,7 @@
     chart({ id: 'ld2', axis: LM, k: 3, from: MF, title: 'Import Prices Lead Core Goods', sub: '% change, year over year', src: 'BLS (import prices; CPI)',
       series: [{ name: 'Import prices ex fuels, 3M later (NSA)', v: later(ix, 3), c: '--c2', dash: 1 }, { name: 'CPI: Core goods', v: cg, c: '--c1' }] });
     html += `<p class="note">ZORI 資料來源：Zillow Research（zillow.com/research/data），全美、所有房型含多戶住宅、季調後的平滑序列；ZORI 為民間資料，其餘為官方資料。</p>`;
+    underlying('cpi');
   }
   if (DK === 'pce') {
     nowcast('pce');
@@ -95,6 +134,7 @@
     chart({ id: 'ld4', axis: LM, from: '2023-01', title: 'Payroll Income: BLS Early Read vs. BEA', sub: '% change, year over year', src: 'BLS (CES); BEA',
       series: [{ name: 'Aggregate weekly payrolls (BLS)', v: yoy(m.AWP, 12), c: '--c2' }, { name: 'Wages and salaries (BEA)', v: YY('WAGE'), c: '--c1' }] });
     html += `<p class="note">房租的領先指標（Zillow ZORI）見 CPI 頁：PCE 的房租數字直接取自 CPI。資料來源：BEA 個人所得與支出；總週薪資指數來自 BLS 就業報告，比 BEA 早約三週公布。</p>`;
+    underlying('pce');
     // St. Louis Fed PCE inflation drivers: 12-month inflation = trend + demand shocks + supply shocks (percentage points)
     if (m.SLC_TOT && lastI(m.SLC_TOT) >= 0) {
       const add = (a, b) => a.map((v, t) => v == null || b[t] == null ? null : v + b[t]);
