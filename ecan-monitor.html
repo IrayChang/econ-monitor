@@ -296,11 +296,27 @@
 </template>
 <template id="tpl-ov">
   <div class="meta"><b>USA</b> | <span id="ovdt"></span></div>
-  <h1>Overview</h1>
+  <h1>美國經濟現況</h1>
   <div id="ovapp">
   <div class="toolbar"><span class="status" id="status"></span></div><div class="tip" id="tip" hidden></div>
 <div id="appOv">
-<section class="ovsec" aria-labelledby="oVerT">
+<section class="st" aria-labelledby="oWkT">
+  <h2 id="oWkT">這週公布了什麼</h2>
+  <p class="sth" id="oWkH"></p>
+  <div class="wkl" id="oWk"></div>
+</section>
+<section class="st" aria-labelledby="oStT">
+  <h2 id="oStT">四個面向</h2>
+  <p class="sth">狀態依各指標趨勢線的方向判斷，規則與下方儀表板相同；每張卡列出判斷依據。點卡片前往該頁。</p>
+  <div class="stg" id="oSt"></div>
+</section>
+<section class="st" aria-labelledby="oNxT">
+  <h2 id="oNxT">接下來看什麼</h2>
+  <p class="sth">未來兩週的公布與下一次 FOMC，以及每一項要回答的問題。</p>
+  <div class="wkl" id="oNx"></div>
+</section>
+<h2 class="ovdiv">細節</h2>
+<section class="ovsec" aria-labelledby="oVerT" hidden>
   <div class="ovsh"><h2 id="oVerT">各面向一覽</h2><span class="hint">依趨勢線近 6 個月（GDP 為近 2 季）的方向。紅＝朝不利方向、綠＝朝有利方向、灰＝持平或中性。點卡片跳到該組的小圖</span></div>
   <div class="verd" id="oVerd"></div>
 </section>

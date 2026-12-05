@@ -339,3 +339,36 @@
 /* Inflation trend and Calendar side by side only when the content column is wide enough (the sidebar narrows it) */
 #appOv{container-type:inline-size}
 @container (max-width:780px){#ovapp .ovtop{grid-template-columns:minmax(0,1fr)}}
+/* ---------- status page (top of the Overview): this week, four areas, what to watch next ----------
+   reading text in the Chinese face at 15-16px with loose leading; each row and card is a link to its page */
+#ovapp .st{margin:6px 0 26px}
+#ovapp .st h2,#ovapp .ovdiv{font-family:var(--f-zh);font-size:19px;font-weight:700;color:var(--fg);margin:18px 0 4px;letter-spacing:.01em}
+#ovapp .ovdiv{margin:30px 0 10px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+#ovapp .sth{font-family:var(--f-zh);font-size:13px;line-height:1.6;color:var(--muted);margin:0 0 10px;max-width:60em}
+#ovapp .wkl{display:grid;border:1px solid var(--line);background:var(--panel)}
+#ovapp .wkr,#ovapp .nxr{display:grid;grid-template-columns:3.6em 9.5em 1fr auto;gap:4px 14px;align-items:baseline;padding:11px 14px;color:var(--fg);text-decoration:none;font-family:var(--f-zh);font-size:15px;line-height:1.65;min-width:0}
+#ovapp .nxr{grid-template-columns:3.6em 9.5em 1fr}
+#ovapp .wkr+.wkr,#ovapp .nxr+.nxr{border-top:1px solid var(--line)}
+#ovapp .wkr:hover,#ovapp .nxr:hover{background:var(--panel-2)}
+#ovapp .wkd{font-family:var(--f-data);font-size:13px;color:var(--amber)}
+#ovapp .wkn{font-weight:600}
+#ovapp .wkf,#ovapp .nxq{min-width:0;color:var(--fg)}
+#ovapp .wkf .sep{color:var(--dim);margin:0 8px}
+#ovapp .nxq{color:var(--fg)}
+#ovapp .nxr.fomc .wkn{color:var(--cmd)}
+#ovapp .wkt{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap;color:var(--muted)}
+#ovapp .wkt svg,#ovapp .stw svg{width:13px;height:13px}
+#ovapp .wkt.bad{color:var(--bad)} #ovapp .wkt.good{color:var(--good)}
+#ovapp .stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+#ovapp .stc{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);padding:14px 16px 12px;color:var(--fg);text-decoration:none;min-width:0}
+#ovapp .stc:hover{border-color:var(--muted)}
+#ovapp .stk{font-family:var(--f-zh);font-size:13px;color:var(--muted);letter-spacing:.08em}
+#ovapp .stw{font-family:var(--f-zh);font-size:22px;font-weight:700;line-height:1.25}
+#ovapp .stw.bad{color:var(--bad)} #ovapp .stw.good{color:var(--good)} #ovapp .stw.flat{color:var(--fg)}
+#ovapp .stc ul{margin:4px 0 0;padding:0 0 0 16px;display:grid;gap:6px;font-family:var(--f-zh);font-size:14.5px;line-height:1.7;color:var(--fg)}
+#ovapp .stc li b{color:var(--fg)}
+#ovapp .stm{margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--muted)}
+@media (max-width:640px){
+  #ovapp .wkr,#ovapp .nxr{grid-template-columns:3.6em 1fr;padding:10px 12px}
+  #ovapp .wkf,#ovapp .nxq,#ovapp .wkt{grid-column:1 / -1}
+}

@@ -339,8 +339,109 @@ function renderToolbar(){
   const lt=k=>{ const d=DS[k]; if(!d) return '—'; const p=d.hist.quarters?GQ[last(GS('gdp'))]:d.hist.months.at(-1); return lab(p); };
   $('#status').innerHTML=`資料截至：CPI <b>${lt('cpi')}</b> · PCE <b>${lt('pce')}</b> · NFP <b>${lt('nfp')}</b> · ISM <b>${lt('ism')}</b> · S&P <b>${lt('spgi')}</b> · 零售 <b>${lt('retail')}</b> · GDP <b>${lt('gdp')}</b>`;
 }
+/* ---------- status page: what came out this week, the four areas, what to watch next ---------- */
+const X = window.OV_EXTRA || {}, addD = (s,n) => { const d=new Date(s+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+const momA = a => a.map((v,t)=>t>0&&v!=null&&a[t-1]?(v/a[t-1]-1)*100:null);
+const at = (a,t) => t>=0&&t<a.length?a[t]:null;
+const IN = id => IND.find(i=>i.id===id);
+const CPIA = ser('cpi','All items','sa'), PCEA = ser('pce','Personal consumption expenditures','sa'), PPIA = ser('ppi','Final demand','sa'), RET = ser('retail','RSAFS');
+const ISMM = ismS('m:Manufacturing PMI'), ISMS = ismS('s:Services PMI'), ISMNO = ismS('m:New Orders');
+const WK = DS.pulse ? DS.pulse.hist.weeks : [], ICSA = DS.pulse ? un(DS.pulse.hist.series.ICSA.v,WK.length) : [], IC4 = DS.pulse ? un(DS.pulse.hist.series.IC4WSA.v,WK.length) : [];
+const pp = (v,d=2) => v==null?'—':`${sg(v,d)}%`, pct = (v,d=2) => v==null?'—':`${fx(v,d)}%`;
+const mid = X.range && X.range.lo!=null ? (X.range.lo+X.range.hi)/2 : null;
+// one line of numbers for each release, read from the page's own datasets
+function relFacts(src){
+  const two = (a,lbl) => { const t=last(a); return t<0?'':`${lbl} ${pp(a[t])}（前期 ${pp(a[t-1])}）`; };
+  if(src==='cpi') return [two(momA(CPIA),'CPI 月增'), two(momA(CPIC),'核心月增'), `核心 3 個月年化 ${pct(at(annA(CPIC,3),last(CPIC)))}`];
+  if(src==='ppi') return [two(momA(PPIA),'PPI 月增'), two(momA(PPIC),'核心月增')];
+  if(src==='pce') return [two(momA(PCEA),'PCE 月增'), two(momA(PCEC),'核心月增'), `核心年增 ${pct(at(yoyA(PCEC),last(PCEC)))}`];
+  if(src==='nfp'){ const t=last(NFPD); return [`非農就業 ${sg(NFPD[t],0)}k（前月 ${sg(NFPD[t-1],0)}k）`, `失業率 ${pct(UR[last(UR)])}（前月 ${pct(UR[last(UR)-1])}）`, `時薪年增 ${pct(at(yoyA(AHE),last(AHE)))}`]; }
+  if(src==='retail') return [two(momA(RET),'零售銷售月增'), two(momA(CTRL),'控制組月增')];
+  if(src==='gdp'){ const g=GS('gdp'), c=GS('fspdp'), t=last(g); return [`實質 GDP ${lab(GQ[t])} 季增年率 ${pct(g[t])}（前季 ${pct(g[t-1])}）`, `核心 GDP ${pct(c[t])}`]; }
+  if(src==='ism_m'){ const t=last(ISMM), c=ismCons('m'); return [`製造業 PMI ${fx(ISMM[t])}（前月 ${fx(ISMM[t-1])}）${c==null?'':`，比預期${c>=0?'高':'低'} ${fx(Math.abs(c))}`}`, `新訂單 ${fx(ISMNO[last(ISMNO)])}`]; }
+  if(src==='ism_s'){ const t=last(ISMS), c=ismCons('s'); return [`服務業 PMI ${fx(ISMS[t])}（前月 ${fx(ISMS[t-1])}）${c==null?'':`，比預期${c>=0?'高':'低'} ${fx(Math.abs(c))}`}`]; }
+  if(src==='claims'){ const t=last(ICSA); return [`初領失業金 ${fx(ICSA[t]/1000,0)}k（前週 ${fx(ICSA[t-1]/1000,0)}k）`, `4 週平均 ${fx(IC4[last(IC4)]/1000,0)}k`]; }
+  return [];
+}
+const PAGE = {cpi:'cpi',ppi:'ppi',pce:'pce',nfp:'nfp',retail:'retail',gdp:'gdp',ism_m:'ism',ism_s:'ism',claims:'pulse'};
+const TREND = {cpi:'cpi',ppi:'ppi',pce:'pce',nfp:'ur',retail:'ctrl',gdp:'gdp',ism_m:'ism_m',ism_s:'ism_s',claims:'icl'};
+// releases with their dates: the official schedule for BLS / BEA / Census, the ISM's own dates, and Thursdays for claims
+function releases(){
+  const o=[];
+  (X.releases||[]).forEach(r=>{ const k=r.only.split(',')[0]; o.push({d:r.d,n:r.n,src:k}); });
+  const pub=DS.ism&&DS.ism.meta.pub||{}, nx=DS.ism&&DS.ism.meta.next||{};
+  [[pub.m,'ISM 製造業','ism_m'],[pub.s,'ISM 服務業','ism_s'],[nx.m,'ISM 製造業','ism_m'],[nx.s,'ISM 服務業','ism_s']].forEach(([d,n,s])=>{ if(d) o.push({d,n,src:s}); });
+  const sp=DS.spgi&&DS.spgi.meta.next||{}; if(sp.cmp) o.push({d:sp.cmp,n:'S&P Global PMI 初值',src:'spgi'});
+  if(WK.length){ const w=WK.at(-1); o.push({d:addD(w,5),n:'初領失業金',src:'claims'}); for(let k=1;k<=3;k++) o.push({d:addD(w,5+7*k),n:'初領失業金',src:'claims'}); }
+  const seen=new Set(); return o.filter(x=>{ const key=x.d+x.src; if(seen.has(key)) return false; seen.add(key); return true; }).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+}
+function renderWeek(){
+  const from=addD(TODAY,-7), rel=releases().filter(x=>x.d>from&&x.d<=TODAY&&relFacts(x.src).length);
+  $('#oWkH').textContent=`${dzh(addD(from,1))}–${dzh(TODAY)} 公布的數據。箭頭是該指標趨勢線近 ${'6'} 個月的方向，顏色依本站規則：紅＝不利、綠＝有利。`;
+  $('#oWk').innerHTML=rel.length?rel.map(x=>{ const ind=IN(TREND[x.src]), r=ind?read(ind):null, tn=ind?tone(ind,r):'flat', dk=r&&r.dir>0?'up':r&&r.dir<0?'down':'flat';
+    return `<a class="wkr" href="#${PAGE[x.src]}"><span class="wkd">${dzh(x.d)}</span><span class="wkn">${esc(x.n)}</span><span class="wkf">${relFacts(x.src).filter(Boolean).map(esc).join('<span class="sep">·</span>')}</span>
+      <span class="wkt ${tn}">${ICON[dk]}${ind?esc(ind.n.replace(/（.*）/,''))+' 趨勢'+(r.dir==null?'—':r.dir>0?'上升':r.dir<0?'下降':'持平'):''}</span></a>`; }).join('')
+    : '<p class="note">過去 7 天沒有本站追蹤的數據公布。</p>';
+}
+// four areas: a state word from the page's trend rules, then the evidence it rests on
+function renderStates(){
+  const rd = id => { const ind=IN(id); return {ind, r:read(ind), tn:tone(ind,read(ind))}; };
+  const trendV = x => x.ind.trend[x.r.tt], fastV = x => x.ind.fast[x.r.tf];
+  const chg = x => x.r.d==null?'':`，近 ${x.ind.q?'2 季':'6 個月'} ${sg(x.r.d,x.ind.d)}${x.ind.u==='k'?'k':x.ind.u==='%'?' 個百分點':''}`;
+  const cards=[];
+  { const p=rd('pce'), c=rd('cpi'), hot=fastV(p)-trendV(p);
+    // the 12-month trend first; when it is flat, the 3-month pace decides whether there is a short-term move
+    const word=p.r.dir>0?'升溫':p.r.dir<0?'降溫':hot>0.2?'短期升溫':hot<-0.2?'短期降溫':'持平', tn=p.r.dir?p.tn:hot>0.2?'bad':hot<-0.2?'good':'flat';
+    const lines=[`核心 PCE 年增 <b>${pct(trendV(p))}</b>，比 2% 目標高 ${fx(trendV(p)-2)} 個百分點${chg(p)}。`,
+      `近 3 個月年化：核心 PCE ${pct(fastV(p))}、核心 CPI ${pct(fastV(c))}，${fastV(p)>trendV(p)+0.2?'快於過去一年，短期動能偏熱':fastV(p)<trendV(p)-0.2?'慢於過去一年，短期動能降溫':'與過去一年相近'}。`];
+    if(X.trim||X.median) lines.push(`排除極端項目的底層通膨：${X.trim?`截尾平均 PCE ${pct(X.trim[1])}`:''}${X.trim&&X.median?'、':''}${X.median?`median CPI ${pct(X.median[1])}`:''}${X.trim&&trendV(p)-X.trim[1]>0.5?'，明顯低於核心，漲幅集中在少數項目':''}。`);
+    if(X.supply&&X.supply.sup!=null&&X.supply.tot>X.supply.trend) lines.push(`聖路易聯儲估計，超出趨勢的核心通膨約 ${Math.round(X.supply.sup/(X.supply.tot-X.supply.trend)*100)}% 來自供給衝擊。`);
+    cards.push({k:'通膨',word,tn,lines,href:'pce'}); }
+  { const u=rd('ur'), n=rd('nfp'), c=rd('icl'), tones=[u.tn,n.tn,c.tn], bad=tones.filter(x=>x==='bad').length, good=tones.filter(x=>x==='good').length;
+    const word=bad>good?'降溫':good>bad?'轉強':'穩定', tn=bad>good?'bad':good>bad?'good':'flat';
+    cards.push({k:'就業',word,tn,href:'nfp',lines:[`失業率 3 個月平均 <b>${pct(trendV(u))}</b>${chg(u)}；最新一個月 ${pct(fastV(u))}。`,
+      `非農就業 6 個月平均 ${sg(trendV(n),0)}k${chg(n)}；最新一個月 ${sg(fastV(n),0)}k。`,
+      `初領失業金月均 ${fx(fastV(c),0)}k，6 個月平均 ${fx(trendV(c),0)}k${chg(c)}。`]}); }
+  { const ids=['gdp','core','ctrl','ism_m','ism_s'].map(rd), bad=ids.filter(x=>x.tn==='bad').length, good=ids.filter(x=>x.tn==='good').length;
+    const word=good>bad?'加速':bad>good?'放緩':'穩定', tn=good>bad?'good':bad>good?'bad':'flat', [g,cg,ct,im,is]=ids;
+    cards.push({k:'成長',word,tn,href:'gdp',lines:[`實質 GDP 年增 <b>${pct(trendV(g))}</b>，${lab(GQ[g.r.tf])} 季增年率 ${pct(fastV(g))}；核心 GDP（民間最終銷售）4 季平均 ${pct(trendV(cg))}。`,
+      `零售控制組 3 個月年化 ${pct(fastV(ct))}，年增 ${pct(trendV(ct))}${chg(ct)}。`,
+      `ISM 製造業 ${fx(fastV(im))}、服務業 ${fx(fastV(is))}（50 以上為擴張）；6 個月平均 ${fx(trendV(im))} 與 ${fx(trendV(is))}。`]}); }
+  { const p=rd('pce'), nx=(X.fomc||[]).find(m=>m.end>=TODAY), sme=X.sme&&X.sme.path.find(x=>nx&&x.d===nx.end);
+    let word='—', tn='flat';
+    if(sme&&mid!=null){ word=sme.p50>mid+0.1?'市場預期升息':sme.p50<mid-0.1?'市場預期降息':'市場預期不動'; }
+    const lines=[`目標區間 <b>${fx(X.range.lo)}–${fx(X.range.hi)}%</b>（中點 ${fx(mid)}%）；減去核心 PCE 年增，實質政策利率約 ${fx(mid-trendV(p))}%。`];
+    if(nx) lines.push(`下次 FOMC ${dzh(nx.start)}–${dzh(nx.end)}${nx.sep?'，會公布新的經濟預測（SEP）':''}${sme?`。紐約聯儲 SME（${dzh(X.sme.release)} 調查）中位數預期會後 ${fx(sme.p50)}%`:''}。`);
+    if(X.sep){ const j=X.sep.years.indexOf(TODAY.slice(0,4)); if(j>=0) lines.push(`最新 SEP（${dzh(X.sep.date)}）的 ${X.sep.years[j]} 年底利率中位數 ${fx(X.sep.ffr[j])}%，長期 ${fx(X.sep.ffr.at(-1))}%。`); }
+    cards.push({k:'政策',word,tn,href:'policy',lines}); }
+  $('#oSt').innerHTML=cards.map(c=>`<a class="stc" href="#${c.href}"><span class="stk">${c.k}</span><span class="stw ${c.tn}">${esc(c.word)}</span><ul>${c.lines.map(l=>`<li>${l}</li>`).join('')}</ul><span class="stm">看 ${c.href==='policy'?'Policy':c.href.toUpperCase()} 頁 →</span></a>`).join('');
+}
+// what to watch: releases and the FOMC meeting in the next two weeks, each with the question it will answer
+function renderNext(){
+  const to=addD(TODAY,14), rel=releases().filter(x=>x.d>TODAY&&x.d<=to), nx=(X.fomc||[]).find(m=>m.end>=TODAY);
+  const p=read(IN('pce')), c=read(IN('cpi')), u=read(IN('ur')), n=read(IN('nfp'));
+  const Q = {
+    cpi:()=>{ const a3=IN('cpi').fast[c.tf], a6=at(annA(CPIC,6),last(CPIC)); return `核心 CPI 3 個月年化 ${pct(a3)}，6 個月年化 ${pct(a6)}：${a3>a6+0.3?'短期加速會不會延續？':a3<a6-0.3?'短期放緩會不會延續？':'速度會不會改變？'}`; },
+    ppi:()=>`核心 PPI 3 個月年化 ${pct(IN('ppi').fast[read(IN('ppi')).tf])}：生產端的成本壓力有沒有緩和？`,
+    pce:()=>`核心 PCE 年增 ${pct(IN('pce').trend[p.tt])}（目標 2%），3 個月年化 ${pct(IN('pce').fast[p.tf])}：離目標是更近還是更遠？`,
+    nfp:()=>`非農 6 個月平均 ${sg(IN('nfp').trend[n.tt],0)}k、失業率 ${pct(IN('ur').fast[u.tf])}：就業降溫有沒有擴大？`,
+    retail:()=>`控制組 3 個月年化 ${pct(IN('ctrl').fast[read(IN('ctrl')).tf])}：消費能不能維持這個速度？`,
+    ism_m:()=>`製造業 PMI ${fx(ISMM[last(ISMM)])}、新訂單 ${fx(ISMNO[last(ISMNO)])}：擴張是否延續？`,
+    ism_s:()=>`服務業 PMI ${fx(ISMS[last(ISMS)])}：服務業需求有沒有變化？`,
+    spgi:()=>`S&P 綜合 PMI 初值：比 ISM 早，看當月景氣方向。`,
+    claims:()=>`初領 4 週平均 ${fx(IC4[last(IC4)]/1000,0)}k：方向有沒有改變？`,
+  };
+  const items=rel.map(x=>({d:x.d,n:x.n,q:(Q[x.src]||(()=>''))(),href:PAGE[x.src]||x.src}));
+  if(nx&&nx.end<=addD(TODAY,30)){ const sme=X.sme&&X.sme.path.find(x=>x.d===nx.end);
+    items.push({d:nx.end,n:`FOMC 決議${nx.sep?'＋經濟預測（SEP）':''}`,href:'policy',fomc:1,
+      q:`目標區間 ${fx(X.range.lo)}–${fx(X.range.hi)}%${sme?`；SME 中位數預期會後 ${fx(sme.p50)}%`:''}${X.sep?`；上次 SEP 的年底中位數 ${fx(X.sep.ffr[0])}%`:''}。${nx.sep?'新的點陣圖會不會改變明年的路徑？':''}`}); }
+  items.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  $('#oNx').innerHTML=items.length?items.map(x=>`<a class="nxr${x.fomc?' fomc':''}" href="#${x.href}"><span class="wkd">${dzh(x.d)}</span><span class="wkn">${esc(x.n)}</span><span class="nxq">${esc(x.q)}</span></a>`).join('')
+    : '<p class="note">未來兩週沒有本站追蹤的數據公布。</p>';
+}
+
 $('#appOv').hidden=false;
 document.querySelector('.wrap').classList.add('wide');
-renderToolbar(); renderVerd(); renderKpi(); renderInfl(); renderSum(); renderCal(); renderTbl(); renderGrid();
+renderToolbar(); renderWeek(); renderStates(); renderNext(); renderVerd(); renderKpi(); renderInfl(); renderSum(); renderCal(); renderTbl(); renderGrid();
 
 })();
