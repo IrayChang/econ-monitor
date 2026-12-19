@@ -1,9 +1,12 @@
 /* Macro brief core: shared helpers, Haver-style chart, navigation and module loader */
 const ROUTES = { overview: 'ov', cpi: 'tree', pce: 'tree', ppi: 'tree', nfp: 'tree', retail: 'tree', gdp: 'gdp', ism: 'survey', spgi: 'survey', pulse: 'claims', money: 'mm', treasuries: 'ust', liquidity: 'liq', policy: 'pol' };
-const NAV = [['', [['overview', 'Overview']]], ['Inflation', [['cpi', 'CPI'], ['pce', 'PCE'], ['ppi', 'PPI']]], ['Labor', [['nfp', 'Payrolls'], ['pulse', 'Claims']]],
+const NAV = [['', [['overview', 'Overview'], ['brief', 'Release briefs']]], ['Inflation', [['cpi', 'CPI'], ['pce', 'PCE'], ['ppi', 'PPI']]], ['Labor', [['nfp', 'Payrolls'], ['pulse', 'Claims']]],
   ['Activity', [['retail', 'Retail'], ['gdp', 'GDP']]], ['Surveys', [['ism', 'ISM'], ['spgi', 'S&P PMI']]], ['Fed', [['policy', 'Policy'], ['liquidity', 'Balance sheet & reserves']]], ['Markets', [['money', 'Money markets'], ['treasuries', 'Treasuries']]]];
-const DK = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'overview', MOD = ROUTES[DK];
-const V2 = DK !== 'overview';   // the reading layout (key points first, sections folded); the Overview keeps its own dashboard
+ROUTES.brief = 'brief';
+// release briefs live at #brief (the latest) and #brief-<kind>-<month>, e.g. #brief-cpi-2026-11
+const HASH = location.hash.slice(1), BRIEF_ID = /^brief-/.test(HASH) ? HASH.slice(6) : null;
+const DK = BRIEF_ID ? 'brief' : ROUTES[HASH] ? HASH : 'overview', MOD = ROUTES[DK];
+const V2 = DK !== 'overview' && DK !== 'brief';   // the reading layout (key points first, sections folded); the Overview keeps its own dashboard
 if (V2) document.documentElement.classList.add('v2');
 addEventListener('hashchange', () => location.reload());
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();

@@ -372,3 +372,4 @@
   #ovapp .wkr,#ovapp .nxr{grid-template-columns:3.6em 1fr;padding:10px 12px}
   #ovapp .wkf,#ovapp .nxq,#ovapp .wkt{grid-column:1 / -1}
 }
+#ovapp .wkb{display:block;font-size:12px;font-weight:500;color:var(--amber);margin-top:2px}

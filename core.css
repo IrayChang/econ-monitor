@@ -271,3 +271,11 @@ details.howd[open]>summary{margin-bottom:6px}
 .v2 th,.v2 td{padding:6px 10px}
 .kpx p{font-size:16.5px;line-height:1.85;margin:0 0 10px}
 .kpx p:last-child{margin-bottom:0}
+/* ---------- release briefs ---------- */
+.brp{margin-top:4px}
+.brp ol{margin:0;padding-left:1.4em;display:grid;gap:12px}
+.brp li{display:list-item;grid-template-columns:none;font-size:16.5px;line-height:1.85;padding-left:4px}
+.brp .src{display:block;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.brlink a{font:600 15px/1.6 "Inter","Noto Sans TC",sans-serif;color:var(--brand)}
+#blist tr.cur td{background:var(--hl)}
+#blist a{color:var(--ink)}

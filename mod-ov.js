@@ -377,7 +377,8 @@ function releases(){
   // release-day run, the newest figures are still last month's (observation 0035), so a release counts as out only when its
   // dataset holds the period releases.json names in `check` (gdp: the quarter); dates and data come from the same refresh.
   (X.releases||[]).forEach(r=>{ const k=r.only.split(',')[0], ck=Object.entries(r.check||{});
-    o.push({d:r.d,n:r.n,src:k,arr:ck.length?ck.every(([s,p])=>have(s,p)):r.d<TODAY}); });
+    const bid=r.check&&r.check[k]?`${k}-${r.check[k]}`:null;   // the release brief for this release, if one was built
+    o.push({d:r.d,n:r.n,src:k,arr:ck.length?ck.every(([s,p])=>have(s,p)):r.d<TODAY,brief:bid&&(X.briefs||[]).includes(bid)?bid:null}); });
   const pub=DS.ism&&DS.ism.meta.pub||{}, nx=DS.ism&&DS.ism.meta.next||{};
   [[pub.m,'ISM 製造業','ism_m',true],[pub.s,'ISM 服務業','ism_s',true],[nx.m,'ISM 製造業','ism_m',false],[nx.s,'ISM 服務業','ism_s',false]].forEach(([d,n,s,a])=>{ if(d) o.push({d,n,src:s,arr:a}); });
   const sp=DS.spgi&&DS.spgi.meta.next||{}; if(sp.cmp) o.push({d:sp.cmp,n:`S&P Global PMI ${SPLAB}`,src:'spgi',arr:false});
@@ -389,7 +390,7 @@ function renderWeek(){
   const from=addD(TODAY,-7), rel=releases().filter(x=>x.arr&&x.d>from&&x.d<=TODAY&&relFacts(x.src).length);
   $('#oWkH').textContent=`${dzh(addD(from,1))}–${dzh(TODAY)} 公布的數據。箭頭是該指標趨勢線近 ${'6'} 個月的方向，顏色依本站規則：紅＝不利、綠＝有利。`;
   $('#oWk').innerHTML=rel.length?rel.map(x=>{ const ind=IN(TREND[x.src]), r=ind?read(ind):null, tn=ind?tone(ind,r):'flat', dk=r&&r.dir>0?'up':r&&r.dir<0?'down':'flat';
-    return `<a class="wkr" href="#${PAGE[x.src]}"><span class="wkd">${dzh(x.d)}</span><span class="wkn">${esc(x.n)}</span><span class="wkf">${relFacts(x.src).filter(Boolean).map(esc).join('<span class="sep">·</span>')}</span>
+    return `<a class="wkr" href="#${x.brief?'brief-'+x.brief:PAGE[x.src]}"><span class="wkd">${dzh(x.d)}</span><span class="wkn">${esc(x.n)}${x.brief?'<span class="wkb">分析報告 →</span>':''}</span><span class="wkf">${relFacts(x.src).filter(Boolean).map(esc).join('<span class="sep">·</span>')}</span>
       <span class="wkt ${tn}">${ICON[dk]}${ind?esc(ind.n.replace(/（.*）/,''))+' 趨勢'+(r.dir==null?'—':r.dir>0?'上升':r.dir<0?'下降':'持平'):''}</span></a>`; }).join('')
     : '<p class="note">過去 7 天沒有本站追蹤的數據公布。</p>';
 }
