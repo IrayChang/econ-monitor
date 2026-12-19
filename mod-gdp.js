@@ -33,7 +33,7 @@ document.getElementById('dt').textContent = `Data through ${lq.slice(5)} ${lq.sl
 document.getElementById('hd').textContent = `美國第 ${lq.slice(-1)} 季實質 GDP 年率 ${f1(g0)}%，核心 GDP ${f1(core)}%`;
 const sgn = v => (v >= 0 ? '+' : '') + v.toFixed(2);
 document.getElementById('gp1').innerHTML = `<p>美國${qzh(lq)}實質 GDP 季增年率 ${f1(g0)}%，前一季 ${f1(S.gdp[GL - 1])}%，年增 ${f1(S.gdpy[GL])}%。排除存貨、淨出口與政府支出的「核心 GDP」（對國內民間買家的最終銷售）成長 ${f1(core)}%，${core > g0 + 0.5 ? '高於總體，內需比總數看起來更強' : core < g0 - 0.5 ? '低於總體，總數有部分來自波動較大的項目' : '與總體接近'}。</p>
-<p>各項貢獻：民間消費 ${sgn(cn('c:pce'))} 個百分點、民間投資 ${sgn(cn('c:gpdi'))}（其中存貨 ${sgn(cn('c:inv'))}）、淨出口 ${sgn(cn('c:nx'))}、政府 ${sgn(cn('c:gov'))}。所得面的 GDI 成長 ${f1(S.gdi[GL])}%，GDP 價格指數上漲 ${f1(S.defl[GL])}%。${nx.date ? `下一次發布是 ${fmtDate(nx.date)}（${qzh(nx.q)}初值），市場預期 ${f1(nx.cons)}%` : ''}${nc.v != null ? `，亞特蘭大聯準銀行 GDPNow 估 ${f1(nc.v)}%` : ''}。</p>`;
+<p>各項貢獻：民間消費 ${sgn(cn('c:pce'))} 個百分點、民間投資 ${sgn(cn('c:gpdi'))}（其中存貨 ${sgn(cn('c:inv'))}）、淨出口 ${sgn(cn('c:nx'))}、政府 ${sgn(cn('c:gov'))}。所得面的 GDI 成長 ${f1(S.gdi[GL])}%，GDP 價格指數上漲 ${f1(S.defl[GL])}%。${nx.date ? `下一次發布是 ${fmtDate(nx.date)}（${qzh(nx.q)}初值）${nx.cons != null ? `，市場預期 ${f1(nx.cons)}%` : ''}` : ''}${nc.v != null ? `，亞特蘭大聯準銀行 GDPNow 估 ${f1(nc.v)}%` : ''}。</p>`;
 
 /* ---------- overview ---------- */
 (function overview() {

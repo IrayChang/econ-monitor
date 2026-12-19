@@ -62,18 +62,21 @@
     if (kind === 'cpi') {
       if (!m.CLV_MED || lastI(m.CLV_MED) < 0) return;
       const l = lastI(m.CLV_MED), core = m.CPI_CORE, med = m.CLV_MED, trm = m.CLV_TRIM;
-      const c12 = yoy(core, 12), m12 = comp(med, 12), t12 = comp(trm, 12);
+      // core CPI Y/Y from the unadjusted index, as BLS reports it and as the CPI Snapshot table shows it; one statistic, one figure
+      // on the page (observation 0038: 2.93% from SA here against 2.89% NSA in the Snapshot). Annualized rates stay SA.
+      const c12 = yoy(m.CPI_CORE_NSA || core, 12), m12 = comp(med, 12), t12 = comp(trm, 12);
+      const atlL = m.ATL_CSTK ? lastI(m.ATL_CSTK) : -1;   // the Atlanta Fed posts later on CPI day: its month can trail Cleveland's
       section('Underlying inflation',
         '核心 CPI 只排除食品與能源，其他極端漲跌仍會影響它。克里夫蘭聯準銀行的 median CPI 取當月漲幅位於支出權重中位數的那個項目；16% 截尾平均 CPI 去掉漲幅最高與最低各 8% 權重的項目，再算加權平均。亞特蘭大聯準銀行把 CPI 項目依價格調整的頻率分成兩組：sticky（價格調整慢）與 flexible（價格常變動）。flexible 反映當下的價格衝擊，sticky 變動慢，較能看出通膨是否持續。',
         ['ld3', 'ld4'],
-        `${mzh(LM[l])}年增：${c12[l] == null ? `核心 CPI 無法計算（${mzh(LM[l - 12])}沒有 CPI 資料）` : `核心 CPI <b>${f1(c12[l])}%</b>`}、median CPI <b>${f1(m12[l])}%</b>、截尾平均 CPI <b>${f1(t12[l])}%</b>、核心 sticky CPI <b>${f1(m.ATL_CSTK[l])}%</b>、flexible CPI ${f1(m.ATL_FLX[l])}%。3 個月年化：median ${f1(annChg(med, 3)[l])}%、截尾平均 ${f1(annChg(trm, 3)[l])}%、核心 sticky ${f1(m.ATL_CSTK3[l])}%。`);
+        `${mzh(LM[l])}年增：${c12[l] == null ? `核心 CPI 無法計算（${mzh(LM[l - 12])}沒有 CPI 資料）` : `核心 CPI <b>${f1(c12[l])}%</b>`}、median CPI <b>${f1(m12[l])}%</b>、截尾平均 CPI <b>${f1(t12[l])}%</b>${atlL === l ? `、核心 sticky CPI <b>${f1(m.ATL_CSTK[l])}%</b>、flexible CPI ${f1(at(m.ATL_FLX, l))}%` : ''}。3 個月年化：median ${f1(annChg(med, 3)[l])}%、截尾平均 ${f1(annChg(trm, 3)[l])}%${atlL === l ? `、核心 sticky ${f1(at(m.ATL_CSTK3, l))}%` : ''}。${atlL >= 0 && atlL !== l ? `亞特蘭大聯準銀行的 sticky CPI 目前只到 ${mzh(LM[atlL])}：核心 sticky 年增 ${f1(m.ATL_CSTK[atlL])}%、flexible ${f1(at(m.ATL_FLX, atlL))}%、核心 sticky 3 個月年化 ${f1(at(m.ATL_CSTK3, atlL))}%。` : ''}`);
       html += tbl([['核心 CPI', annIdx(core, 3), annIdx(core, 6), c12], ['Median CPI（克里夫蘭）', annChg(med, 3), annChg(med, 6), m12], ['16% 截尾平均 CPI（克里夫蘭）', annChg(trm, 3), annChg(trm, 6), t12],
         ['核心 sticky CPI（亞特蘭大）', m.ATL_CSTK3, null, m.ATL_CSTK], ['Sticky CPI（亞特蘭大）', m.ATL_STK3, null, m.ATL_STK], ['Flexible CPI（亞特蘭大）', m.ATL_FLX3, null, m.ATL_FLX]], l);
       chart({ id: 'ld3', axis: LM, from: MF, title: 'Core, Median and Trimmed-Mean CPI', sub: '% change, 12 months', src: 'BLS; Federal Reserve Bank of Cleveland', ref: 2,
         series: [{ name: 'Core CPI', v: c12, c: '--c1' }, { name: 'Median CPI', v: m12, c: '--c2' }, { name: '16% trimmed-mean CPI', v: t12, c: '--c3' }] });
       chart({ id: 'ld4', axis: LM, from: MF, title: 'Sticky vs. Flexible Prices', sub: '% change, 12 months', src: 'Federal Reserve Bank of Atlanta', ref: 2,
         series: [{ name: 'Core sticky-price CPI', v: m.ATL_CSTK, c: '--c1' }, { name: 'Sticky-price CPI', v: m.ATL_STK, c: '--c3' }, { name: 'Flexible-price CPI', v: m.ATL_FLX, c: '--c2' }] });
-      html += `<p class="note">資料來源：克里夫蘭聯準銀行 Median CPI（median 與 16% 截尾平均的月變化，季調；12 個月與年化數字由月變化連乘計算，與該行公布的 12 個月數字一致）；亞特蘭大聯準銀行 Sticky-Price CPI；核心 CPI 由本站的 BLS 季調指數計算。虛線為 2%。</p>`;
+      html += `<p class="note">資料來源：克里夫蘭聯準銀行 Median CPI（median 與 16% 截尾平均的月變化，季調；12 個月與年化數字由月變化連乘計算，與該行公布的 12 個月數字一致）；亞特蘭大聯準銀行 Sticky-Price CPI；核心 CPI 由本站的 BLS 指數計算：年增用未季調指數（與 BLS 及 Snapshot 表相同），年化用季調指數。虛線為 2%。</p>`;
     } else {
       if (!m.DAL_TM12 || lastI(m.DAL_TM12) < 0) return;
       const l = lastI(m.DAL_TM12), core = m.PCE_CORE, c12 = yoy(core, 12), c6 = annIdx(core, 6), h12 = yoy(m.PCE_ALL, 12);
@@ -206,7 +209,7 @@
     const co = ma(yoy(m.CAPEX, 12), 3), cs = ma(yoy(m.CAPSHIP, 12), 3), cl = lastI(co), pl = lastI(m.PERMIT);
     section('Leading indicators',
       '核心資本財訂單（不含國防與飛機）是企業設備投資的領先指標：訂單先下、出貨隨後，出貨直接進入 GDP 的設備投資。建築許可領先新屋開工，開工再領先住宅投資約 1–2 季。',
-      ['ld1', 'ld2'], `核心資本財訂單 ${mzh(LM[cl])}年增 <b>${f1(co[cl])}%</b>（3 個月平均），出貨 ${f1(cs[cl])}%。建築許可 ${mzh(LM[pl])}為年率 <b>${Math.round(m.PERMIT[pl]).toLocaleString('en-US')}</b> 千戶，開工 ${Math.round(m.START[pl]).toLocaleString('en-US')} 千戶。`);
+      ['ld1', 'ld2'], `核心資本財訂單 ${mzh(LM[cl])}年增 <b>${f1(co[cl])}%</b>（3 個月平均），出貨 ${f1(cs[cl])}%${(LD.advance_only || {}).CAPEX === LM[cl] ? `；${mzh(LM[cl])}是耐久財訂單預估值（advance report），正式報告約一週後公布，數字可能修正` : ''}。建築許可 ${mzh(LM[pl])}為年率 <b>${Math.round(m.PERMIT[pl]).toLocaleString('en-US')}</b> 千戶，開工 ${Math.round(m.START[pl]).toLocaleString('en-US')} 千戶。`);
     chart({ id: 'ld1', axis: LM, from: MF, title: 'Core Capital Goods: Orders and Shipments', sub: '% change, year over year, 3-month average', src: 'Census Bureau (M3)', ref: 0,
       series: [{ name: 'Orders, nondefense ex aircraft', v: co, c: '--c2' }, { name: 'Shipments, nondefense ex aircraft', v: cs, c: '--c1' }] });
     chart({ id: 'ld2', axis: LM, from: MF, title: 'Building Permits and Housing Starts', sub: 'Thousands of units, SAAR', src: 'Census Bureau (new residential construction)', unit: '',

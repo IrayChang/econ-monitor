@@ -150,6 +150,9 @@ const maQ = (a,k) => a.map((_,t)=>{ if(t<k-1) return null; let s=0; for(let i=t-
    thr = minimum 6-month (GDP: 2-quarter) change in the trend line to call it rising/falling */
 const CTRL = DS.retail ? (()=>{ const r=DS.retail.hist, g=k=>onMO(r.months,un(r.series[k].v,r.months.length)); return sub(g('RSXFS'),g('RSMVPD'),g('RSGASS'),g('RSBMGESD')); })() : Array(NM).fill(null);
 const ismS = k => ser('ism',k), spg = k => ser('spgi',k);
+// the next S&P Global release is the final reading when the flash month runs ahead of the final month, else the next flash
+// (observation 0045: the Calendar called the 12/16 flash 終值 beside 初值 under 接下來看什麼)
+const SPM = DS.spgi&&DS.spgi.meta||{}, SPFIN = !!(SPM.flash&&SPM.release&&SPM.flash>SPM.release), SPLAB = SPFIN?'終值':'初值';
 const best = k => spg(k+':final').map((v,t)=>v??spg(k+':flash')[t]);
 const NFPL = ser('nfp','CES0000000001'), NFPD = diff(NFPL);
 const CPIC = ser('cpi','All items less food and energy','sa'), CPICn = ser('cpi','All items less food and energy','nsa');
@@ -209,7 +212,7 @@ function calendar(){
   add(g('gdp',m=>m.next.date),`GDP ${lab(DS.gdp.meta.next.q)} 初估`,'gdp',DS.gdp&&DS.gdp.meta.next.q,`預期 ${fx(DS.gdp.meta.next.cons)}% · GDPNow ${fx(DS.gdp.meta.nowcast.v)}%`);
   (META.cal||[]).forEach(c=>add(c.d,c.n,c.src,c.ref,c.note));
   add(g('ism',m=>m.next.m),'ISM 製造業','ism',null); add(g('ism',m=>m.next.s),'ISM 服務業','ism',null);
-  add(g('spgi',m=>m.next.mfg),'S&P 製造業 PMI 終值','spgi',null); add(g('spgi',m=>m.next.svc),'S&P 服務業／綜合 PMI 終值','spgi',null);
+  add(g('spgi',m=>m.next.mfg),`S&P 製造業 PMI ${SPLAB}`,'spgi',null); add(g('spgi',m=>m.next.svc),`S&P 服務業／綜合 PMI ${SPLAB}`,'spgi',null);
   add(g('pulse',m=>m.adp_next&&m.adp_next[0]),'ADP 民間就業','pulse',null);
   add(g('nfp',m=>m.next),'非農就業報告','nfp',null); add(g('retail',m=>m.next),'零售銷售','retail',null);
   // weekly claims: every Thursday
@@ -349,6 +352,8 @@ const ISMM = ismS('m:Manufacturing PMI'), ISMS = ismS('s:Services PMI'), ISMNO =
 const WK = DS.pulse ? DS.pulse.hist.weeks : [], ICSA = DS.pulse ? un(DS.pulse.hist.series.ICSA.v,WK.length) : [], IC4 = DS.pulse ? un(DS.pulse.hist.series.IC4WSA.v,WK.length) : [];
 const pp = (v,d=2) => v==null?'—':`${sg(v,d)}%`, pct = (v,d=2) => v==null?'—':`${fx(v,d)}%`;
 const mid = X.range && X.range.lo!=null ? (X.range.lo+X.range.hi)/2 : null;
+// observation 0038: IORB moved after the last target-range day, so the range shown is the one before the meeting
+const RN = X.range_note, rnText = RN ? `（${dzh(RN.iorb_date)} 起 IORB 由 ${fx(RN.iorb_from)}% 調為 ${fx(RN.iorb_to)}%，${RN.bp>0?'+':''}${RN.bp}bp${RN.meeting?`，反映 ${dzh(RN.meeting)} FOMC 會議的決定`:''}；區間資料尚未更新）` : '';
 // one line of numbers for each release, read from the page's own datasets
 function relFacts(src){
   const two = (a,lbl) => { const t=last(a); return t<0?'':`${lbl} ${pp(a[t])}（前期 ${pp(a[t-1])}）`; };
@@ -368,15 +373,20 @@ const TREND = {cpi:'cpi',ppi:'ppi',pce:'pce',nfp:'ur',retail:'ctrl',gdp:'gdp',is
 // releases with their dates: the official schedule for BLS / BEA / Census, the ISM's own dates, and Thursdays for claims
 function releases(){
   const o=[];
-  (X.releases||[]).forEach(r=>{ const k=r.only.split(',')[0]; o.push({d:r.d,n:r.n,src:k}); });
+  // arr: the data for this release are in. A scheduled date alone does not say so: from 00:00 Taipei on a release day until the
+  // release-day run, the newest figures are still last month's (observation 0035), so a release counts as out only when its
+  // dataset holds the period releases.json names in `check` (gdp: the quarter); dates and data come from the same refresh.
+  (X.releases||[]).forEach(r=>{ const k=r.only.split(',')[0], ck=Object.entries(r.check||{});
+    o.push({d:r.d,n:r.n,src:k,arr:ck.length?ck.every(([s,p])=>have(s,p)):r.d<TODAY}); });
   const pub=DS.ism&&DS.ism.meta.pub||{}, nx=DS.ism&&DS.ism.meta.next||{};
-  [[pub.m,'ISM 製造業','ism_m'],[pub.s,'ISM 服務業','ism_s'],[nx.m,'ISM 製造業','ism_m'],[nx.s,'ISM 服務業','ism_s']].forEach(([d,n,s])=>{ if(d) o.push({d,n,src:s}); });
-  const sp=DS.spgi&&DS.spgi.meta.next||{}; if(sp.cmp) o.push({d:sp.cmp,n:'S&P Global PMI 初值',src:'spgi'});
-  if(WK.length){ const w=WK.at(-1); o.push({d:addD(w,5),n:'初領失業金',src:'claims'}); for(let k=1;k<=3;k++) o.push({d:addD(w,5+7*k),n:'初領失業金',src:'claims'}); }
-  const seen=new Set(); return o.filter(x=>{ const key=x.d+x.src; if(seen.has(key)) return false; seen.add(key); return true; }).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  [[pub.m,'ISM 製造業','ism_m',true],[pub.s,'ISM 服務業','ism_s',true],[nx.m,'ISM 製造業','ism_m',false],[nx.s,'ISM 服務業','ism_s',false]].forEach(([d,n,s,a])=>{ if(d) o.push({d,n,src:s,arr:a}); });
+  const sp=DS.spgi&&DS.spgi.meta.next||{}; if(sp.cmp) o.push({d:sp.cmp,n:`S&P Global PMI ${SPLAB}`,src:'spgi',arr:false});
+  // claims: the newest week held came out five days after it; the following weeks are not in yet, whatever today's date
+  if(WK.length){ const w=WK.at(-1); o.push({d:addD(w,5),n:'初領失業金',src:'claims',arr:true}); for(let k=1;k<=3;k++) o.push({d:addD(w,5+7*k),n:'初領失業金',src:'claims',arr:false}); }
+  const seen=new Set(); return o.filter(x=>{ const key=x.d+x.src+x.arr; if(seen.has(key)) return false; seen.add(key); return true; }).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
 }
 function renderWeek(){
-  const from=addD(TODAY,-7), rel=releases().filter(x=>x.d>from&&x.d<=TODAY&&relFacts(x.src).length);
+  const from=addD(TODAY,-7), rel=releases().filter(x=>x.arr&&x.d>from&&x.d<=TODAY&&relFacts(x.src).length);
   $('#oWkH').textContent=`${dzh(addD(from,1))}–${dzh(TODAY)} 公布的數據。箭頭是該指標趨勢線近 ${'6'} 個月的方向，顏色依本站規則：紅＝不利、綠＝有利。`;
   $('#oWk').innerHTML=rel.length?rel.map(x=>{ const ind=IN(TREND[x.src]), r=ind?read(ind):null, tn=ind?tone(ind,r):'flat', dk=r&&r.dir>0?'up':r&&r.dir<0?'down':'flat';
     return `<a class="wkr" href="#${PAGE[x.src]}"><span class="wkd">${dzh(x.d)}</span><span class="wkn">${esc(x.n)}</span><span class="wkf">${relFacts(x.src).filter(Boolean).map(esc).join('<span class="sep">·</span>')}</span>
@@ -410,7 +420,7 @@ function renderStates(){
   { const p=rd('pce'), nx=(X.fomc||[]).find(m=>m.end>=TODAY), sme=X.sme&&X.sme.path.find(x=>nx&&x.d===nx.end);
     let word='—', tn='flat';
     if(sme&&mid!=null){ word=sme.p50>mid+0.1?'市場預期升息':sme.p50<mid-0.1?'市場預期降息':'市場預期不動'; }
-    const lines=[`目標區間 <b>${fx(X.range.lo)}–${fx(X.range.hi)}%</b>（中點 ${fx(mid)}%）；減去核心 PCE 年增，實質政策利率約 ${fx(mid-trendV(p))}%。`];
+    const lines=[`目標區間 <b>${fx(X.range.lo)}–${fx(X.range.hi)}%</b>${rnText}（中點 ${fx(mid)}%）；減去核心 PCE 年增，實質政策利率約 ${fx(mid-trendV(p))}%。`];
     if(nx) lines.push(`下次 FOMC ${dzh(nx.start)}–${dzh(nx.end)}${nx.sep?'，會公布新的經濟預測（SEP）':''}${sme?`。紐約聯儲 SME（${dzh(X.sme.release)} 調查）中位數預期會後 ${fx(sme.p50)}%`:''}。`);
     if(X.sep){ const j=X.sep.years.indexOf(TODAY.slice(0,4)); if(j>=0) lines.push(`最新 SEP（${dzh(X.sep.date)}）的 ${X.sep.years[j]} 年底利率中位數 ${fx(X.sep.ffr[j])}%，長期 ${fx(X.sep.ffr.at(-1))}%。`); }
     cards.push({k:'政策',word,tn,href:'policy',lines}); }
@@ -418,7 +428,7 @@ function renderStates(){
 }
 // what to watch: releases and the FOMC meeting in the next two weeks, each with the question it will answer
 function renderNext(){
-  const to=addD(TODAY,14), rel=releases().filter(x=>x.d>TODAY&&x.d<=to), nx=(X.fomc||[]).find(m=>m.end>=TODAY);
+  const to=addD(TODAY,14), rel=releases().filter(x=>!x.arr&&x.d>=addD(TODAY,-3)&&x.d<=to), nx=(X.fomc||[]).find(m=>m.end>=TODAY);
   const p=read(IN('pce')), c=read(IN('cpi')), u=read(IN('ur')), n=read(IN('nfp'));
   const Q = {
     cpi:()=>{ const a3=IN('cpi').fast[c.tf], a6=at(annA(CPIC,6),last(CPIC)); return `核心 CPI 3 個月年化 ${pct(a3)}，6 個月年化 ${pct(a6)}：${a3>a6+0.3?'短期加速會不會延續？':a3<a6-0.3?'短期放緩會不會延續？':'速度會不會改變？'}`; },
@@ -428,13 +438,13 @@ function renderNext(){
     retail:()=>`控制組 3 個月年化 ${pct(IN('ctrl').fast[read(IN('ctrl')).tf])}：消費能不能維持這個速度？`,
     ism_m:()=>`製造業 PMI ${fx(ISMM[last(ISMM)])}、新訂單 ${fx(ISMNO[last(ISMNO)])}：擴張是否延續？`,
     ism_s:()=>`服務業 PMI ${fx(ISMS[last(ISMS)])}：服務業需求有沒有變化？`,
-    spgi:()=>`S&P 綜合 PMI 初值：比 ISM 早，看當月景氣方向。`,
+    spgi:()=>SPFIN?`S&P 綜合 PMI 終值：初值 ${(f=>fx(f[last(f)]))(spg('cmp:flash'))} 會不會修正？`:`S&P 綜合 PMI 初值：比 ISM 早，看當月景氣方向。`,
     claims:()=>`初領 4 週平均 ${fx(IC4[last(IC4)]/1000,0)}k：方向有沒有改變？`,
   };
   const items=rel.map(x=>({d:x.d,n:x.n,q:(Q[x.src]||(()=>''))(),href:PAGE[x.src]||x.src}));
   if(nx&&nx.end<=addD(TODAY,30)){ const sme=X.sme&&X.sme.path.find(x=>x.d===nx.end);
     items.push({d:nx.end,n:`FOMC 決議${nx.sep?'＋經濟預測（SEP）':''}`,href:'policy',fomc:1,
-      q:`目標區間 ${fx(X.range.lo)}–${fx(X.range.hi)}%${sme?`；SME 中位數預期會後 ${fx(sme.p50)}%`:''}${X.sep?`；上次 SEP 的年底中位數 ${fx(X.sep.ffr[0])}%`:''}。${nx.sep?'新的點陣圖會不會改變明年的路徑？':''}`}); }
+      q:`目標區間 ${fx(X.range.lo)}–${fx(X.range.hi)}%${rnText}${sme?`；SME 中位數預期會後 ${fx(sme.p50)}%`:''}${X.sep?`；上次 SEP 的年底中位數 ${fx(X.sep.ffr[0])}%`:''}。${nx.sep?'新的點陣圖會不會改變明年的路徑？':''}`}); }
   items.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
   $('#oNx').innerHTML=items.length?items.map(x=>`<a class="nxr${x.fomc?' fomc':''}" href="#${x.href}"><span class="wkd">${dzh(x.d)}</span><span class="wkn">${esc(x.n)}</span><span class="nxq">${esc(x.q)}</span></a>`).join('')
     : '<p class="note">未來兩週沒有本站追蹤的數據公布。</p>';

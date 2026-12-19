@@ -28,11 +28,13 @@ const blackout = x => { // the second Saturday before the meeting's first day
   const s = new Date(x.start + 'T12:00:00Z'); let back = (s.getUTCDay() + 1) % 7; if (back === 0) back = 7; return addDays(x.start, -(back + 7)); };
 const daysTo = s => Math.round((new Date(s + 'T12:00:00Z') - new Date(today + 'T12:00:00Z')) / 864e5);
 
+// the target-range series can end a day before a new range takes effect (observation 0038): when IORB has moved since, say so
+const RN = Q.range_note, rnText = RN ? `（${zhDate(RN.iorb_date)} 起 IORB 由 ${f2(RN.iorb_from)}% 調為 ${f2(RN.iorb_to)}%，${RN.bp > 0 ? '+' : ''}${RN.bp}bp${RN.meeting ? `，反映 ${zhDate(RN.meeting)} FOMC 會議的決定` : ''}；目標區間資料只到 ${zhDate(RN.range_through)}，下一次更新會補上）` : '';
 document.getElementById('dt').textContent = `Daily to ${fmtDate(DY[LD])}`;
-document.getElementById('hd').textContent = `聯邦資金目標區間 ${f2(FFTL[tR])}–${f2(FFTU[tR])}%` + (next ? `，下次 FOMC ${next.start.slice(0, 7) === next.end.slice(0, 7) ? `${+next.start.slice(5, 7)} 月 ${+next.start.slice(8)}–${+next.end.slice(8)} 日` : `${zhDate(next.start)}–${zhDate(next.end)}`}${next.sep ? '（附經濟預測）' : ''}` : '');
+document.getElementById('hd').textContent = `聯邦資金目標區間 ${f2(FFTL[tR])}–${f2(FFTU[tR])}%${rnText}` + (next ? `，下次 FOMC ${next.start.slice(0, 7) === next.end.slice(0, 7) ? `${+next.start.slice(5, 7)} 月 ${+next.start.slice(8)}–${+next.end.slice(8)} 日` : `${zhDate(next.start)}–${zhDate(next.end)}`}${next.sep ? '（附經濟預測）' : ''}` : '');
 
 // monthly gauges
-const EFFRM = m('EFFR'), CORE = yoy(m('PCE_CORE')), HEAD = yoy(m('PCE_ALL')), TRIM = m('DAL_TM12'), MED = comp12(m('CLV_MED')), CCPI = yoy(m('CPI_CORE')), UR = m('UNRATE'), STK = m('ATL_CSTK');
+const EFFRM = m('EFFR'), CORE = yoy(m('PCE_CORE')), HEAD = yoy(m('PCE_ALL')), TRIM = m('DAL_TM12'), MED = comp12(m('CLV_MED')), CCPI = yoy(m('CPI_CORE_NSA'))   /* NSA: BLS's Y/Y, as the CPI page and the Overview show it (observation 0044) */, UR = m('UNRATE'), STK = m('ATL_CSTK');
 const RR_CORE = minus(EFFRM, CORE), RR_TRIM = minus(EFFRM, TRIM);
 const lC = lastI(RR_CORE), lT = lastI(RR_TRIM);
 
@@ -243,7 +245,9 @@ lineChart('pc3', '10Y', { title: 'Policy Rate vs. Inflation', sub: '%', src: 'FR
     from = addDays(x.end, 1);
   }
   document.getElementById('pcal').innerHTML = h + '</tbody>';
-  document.getElementById('pnote').textContent = `資料來源：聯準會理事會 FOMC 會議日程（核對：${Q.fomc_checked || 'n.a.'}）與對外溝通政策；目標區間與管理利率取自聯準會理事會與紐約聯準銀行；PCE 取自 BEA，截尾平均 PCE 取自達拉斯聯準銀行，median CPI 取自克里夫蘭聯準銀行，sticky CPI 取自亞特蘭大聯準銀行，失業率取自 BLS。會前數據只列本站追蹤的 BLS、BEA、Census 公布日。2027 年哪些會議附 SEP，理事會尚未標示。`;
+  // years with a listed meeting whose SEP mark is still null; a fixed sentence went stale once fomc.json had the marks (observation 0045)
+  const unm = [...new Set(MEET.filter(x => x.sep == null).map(x => x.end.slice(0, 4)))];
+  document.getElementById('pnote').textContent = `資料來源：聯準會理事會 FOMC 會議日程（核對：${Q.fomc_checked || 'n.a.'}）與對外溝通政策；目標區間與管理利率取自聯準會理事會與紐約聯準銀行；PCE 取自 BEA，截尾平均 PCE 取自達拉斯聯準銀行，median CPI 取自克里夫蘭聯準銀行，sticky CPI 取自亞特蘭大聯準銀行，失業率取自 BLS。會前數據只列本站追蹤的 BLS、BEA、Census 公布日。${unm.length ? `${unm.join('、')} 年哪些會議附 SEP，理事會尚未標示。` : ''}`;
 })();
 /* ---------- policy stance: financial conditions (moved from the liquidity page) ---------- */
 // Financial conditions: Chicago Fed NFCI (contributions stacked, index and adjusted index as lines) and the San Francisco Fed

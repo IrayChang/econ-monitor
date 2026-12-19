@@ -307,8 +307,19 @@ function pace(a3, a6, y, tr) {
     : s6 < 0 ? '，近半年的速度慢於過去一年' + (s3 < 0 && tr !== '走高' ? '，通膨持續降溫' : near)
     : '，近半年的速度與過去一年相近' + near;
 }
+// headline vs core Y/Y: name only the excluded components whose Y/Y lies on the headline's side of core, since only those
+// open the gap; one on the other side narrows it (observation 0044: food at 0.75% was named as a source of a headline above core).
+function gapSrc(yA, yC) {
+  if (yA == null || yC == null) return '';
+  if (Math.abs(yA - yC) < 0.005) return '，總體與核心相同。';
+  const up = yA > yC, cs = [['能源', E], ['食品', F]].concat(DK === 'ppi' ? [['貿易服務', SH]] : []);
+  const on = cs.map(([zh, k]) => [zh, Y(k)[L]]).filter(([, v]) => v != null && (up ? v > yC : v < yC));
+  const nm = on.map(([zh, v]) => `${zh}（${yz(v)}）`), list = nm.length > 1 ? nm.slice(0, -1).join('、') + '與' + nm[nm.length - 1] : nm[0];
+  if (!nm.length) return `，總體${up ? '高於' : '低於'}核心。`;
+  return up ? `，總體高於核心，差距來自年增高於核心的${list}。` : `，總體低於核心，年增低於核心的${list}壓低了總體。`;
+}
 if (KIND === 'price') document.getElementById('p1').innerHTML = `
-<p>美國 ${mzh(lm)}${K.zh}季調後${chg(mA)}，前月為 ${f1(MM(A)[L - 1])}%，再前月為 ${f1(MM(A)[L - 2])}%。${yA == null ? `年增率無法計算${yGap}，前月為 ${f1(Y(A)[L - 1])}%` : Y(A)[L - 1] == null ? `年增率為 ${f1(yA)}%（前月年增率無法計算，因${mzh(M[L - 13])}無官方指數）` : `年增率由 ${f1(Y(A)[L - 1])}% ${yA > Y(A)[L - 1] ? '升至' : yA < Y(A)[L - 1] ? '降至' : '持平於'} ${f1(yA)}%`}${K.ref ? '，聯準會目標為 2%' : ''}。${K.coreZh}${chg(mC)}，${yz(yC)}；核心 3 個月年化 ${f1(ann(IDX[C], 3))}%、6 個月年化 ${f1(ann(IDX[C], 6))}%（前月 6 個月年化 ${f1(val(IDX[C], 'ann6').v[L - 1])}%）${yC == null ? '。' : pace(ann(IDX[C], 3), ann(IDX[C], 6), yC, trendY(yC, Y(C)[L - 12]))}${trendY(yC, Y(C)[L - 12]) ? `；核心年增率在過去一年大致${trendY(yC, Y(C)[L - 12])}` : ''}${yA == null || yC == null ? '' : DK === 'ppi' ? `，總體${yC < yA ? '高於' : '低於'}核心，差距來自能源（${yz(Y(E)[L])}）、食品（${yz(Y(F)[L])}）與貿易服務（${yz(Y(SH)[L])}）。` : yC < yA ? '，總體高於核心，差距主要來自能源與食品。' : '，總體低於核心，能源與食品壓低了總體。'}</p>
+<p>美國 ${mzh(lm)}${K.zh}季調後${chg(mA)}，前月為 ${f1(MM(A)[L - 1])}%，再前月為 ${f1(MM(A)[L - 2])}%。${yA == null ? `年增率無法計算${yGap}，前月為 ${f1(Y(A)[L - 1])}%` : Y(A)[L - 1] == null ? `年增率為 ${f1(yA)}%（前月年增率無法計算，因${mzh(M[L - 13])}無官方指數）` : `年增率由 ${f1(Y(A)[L - 1])}% ${yA > Y(A)[L - 1] ? '升至' : yA < Y(A)[L - 1] ? '降至' : '持平於'} ${f1(yA)}%`}${K.ref ? '，聯準會目標為 2%' : ''}。${K.coreZh}${chg(mC)}，${yz(yC)}；核心 3 個月年化 ${f1(ann(IDX[C], 3))}%、6 個月年化 ${f1(ann(IDX[C], 6))}%（前月 6 個月年化 ${f1(val(IDX[C], 'ann6').v[L - 1])}%）${yC == null ? '。' : pace(ann(IDX[C], 3), ann(IDX[C], 6), yC, trendY(yC, Y(C)[L - 12]))}${trendY(yC, Y(C)[L - 12]) ? `；核心年增率在過去一年大致${trendY(yC, Y(C)[L - 12])}` : ''}${gapSrc(yA, yC)}</p>
 <p>能源價格${chg(MM(E)[L])}，${yz(Y(E)[L])}。食品價格${chg(MM(F)[L])}，${yz(Y(F)[L])}。</p>`;
 const pm = v => v == null ? 'n.a.' : Math.abs(v) < 0.005 ? '0.00%' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '%';
 if (DK === 'ppi') document.getElementById('p2').innerHTML = `
