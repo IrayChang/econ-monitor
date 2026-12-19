@@ -65,7 +65,7 @@ const lastOn = (a, t) => { for (let j = t; j >= 0; j--) if (a[j] != null) return
 document.getElementById('dt').textContent = `Week ending ${fmtDate(WK[LW])} · Daily to ${fmtDate(DY[LD])}`;
 const tS = lastOn(SOFR, LD), sp = S_IORB[tS];
 const tRR = lastI(RESR);
-document.getElementById('hd').textContent = `銀行準備金 ${tn(RES[LW])} 兆美元，聯準會總資產 ${tn(WALCL[LW])} 兆` + (tRR >= 0 ? `，準備金占銀行總資產 ${RESR[tRR].toFixed(2)}%` : '');
+document.getElementById('hd').textContent = `銀行準備金 ${tn(RES[LW])} 兆美元，聯準會總資產 ${tn(WALCL[LW])} 兆` + (tRR >= 0 ? `，準備金占銀行總資產 ${RESR[tRR].toFixed(2)}%${tRR === LW ? '' : `（${fmtDate(WK[tRR])}）`}` : '');   // H.8 bank assets trail H.4.1 by a week: date the ratio when it is not this week's
 
 // narrative: balance sheet, liabilities, rates ($ bn shown as 億美元: 1 bn = 10 億)
 (function lede() {
