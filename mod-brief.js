@@ -5,11 +5,11 @@ mount('tpl-brief');
   const cur = BRIEF_ID ? B.find(b => b.id === BRIEF_ID) : B[0];
   const $ = id => document.getElementById(id);
   if (!cur) { $('hd').textContent = BRIEF_ID ? `找不到報告 ${BRIEF_ID}` : '還沒有分析報告'; $('bkp').hidden = true; $('bch').hidden = true; return; }
-  const KIND = { cpi: 'CPI' }, PAGE = { cpi: 'CPI 頁' };
+  const KIND = { cpi: 'CPI', pce: 'PCE' }, PAGE = { cpi: 'CPI 頁', pce: 'PCE 頁' };
   $('dt').textContent = cur.pub ? `Released ${fmtDate(cur.pub)}` : cur.month;
   $('hd').textContent = `${cur.month_zh} ${KIND[cur.kind] || cur.kind.toUpperCase()}：分析報告`;
   $('bkp').innerHTML = `<h2>重點</h2><ol>${cur.bullets.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` +
-    `<span class="src">${cur.source === 'claude' ? '文字由 Claude 根據事實表撰寫，每個數字都已核對過事實表。' : '文字由規則模板產生（撰寫的文字尚未完成，或沒有通過數字核對）。'}${cur.kind === 'cpi' && cur.blocks_sum != null && cur.core_mom != null && cur.blocks_sum !== cur.core_mom ? ` 三個區塊的貢獻加總 ${cur.blocks_sum.toFixed(2)}，與核心月增 ${cur.core_mom.toFixed(2)} 的差距來自權重估算與四捨五入。` : ''}</span>`;
+    `<span class="src">${cur.source === 'claude' ? '文字由 Claude 根據事實表撰寫，每個數字都已核對過事實表。' : '文字由規則模板產生（撰寫的文字尚未完成，或沒有通過數字核對）。'}${(cur.kind === 'cpi' || cur.kind === 'pce') && cur.blocks_sum != null && cur.core_mom != null && cur.blocks_sum !== cur.core_mom ? ` 三個區塊的貢獻加總 ${cur.blocks_sum.toFixed(2)}，與核心月增 ${cur.core_mom.toFixed(2)} 的差距來自權重估算與四捨五入。` : ''}</span>`;
   // charts: line / bar / stack through the site's chart engine; hbar (one bar per item) drawn here
   const host = $('bcharts');
   host.innerHTML = cur.charts.map((c, k) => `<div class="hv" id="bc${k}"></div>`).join('');
@@ -40,7 +40,7 @@ mount('tpl-brief');
       series: c.series.map(s => ({ ...s, axis: s.axis || 'L' })), fmt: v => v.toFixed(2) });
     refit(el, draw); draw(); SC['bc' + k] = { draw };
   });
-  const NAMES = { core_pace: '核心月增走勢', blocks: '核心的來源', outliers: '異常分項', underlying: '底層通膨對照', energy: '能源擺盪' };
+  const NAMES = { core_pace: '核心月增走勢', blocks: '核心的來源', outliers: '異常分項', underlying: '底層通膨對照', energy: '能源擺盪', trimmed: '核心對截尾平均', supply_demand: '供給與需求' };
   $('bwhy').textContent = '這兩張圖依本月數據挑選。各候選圖的分數與理由：' + cur.why.map(w => `${NAMES[w.id] || w.id} ${w.score.toFixed(2)}（${w.why}）`).join('；') + '。';
   $('blink').innerHTML = `<a href="#${cur.page}">看完整的${PAGE[cur.kind] || cur.page} →</a>`;
   $('blist').innerHTML = `<thead><tr><th>報告</th><th class="vl">公布日</th></tr></thead><tbody>` +

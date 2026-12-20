@@ -279,3 +279,4 @@ details.howd[open]>summary{margin-bottom:6px}
 .brlink a{font:600 15px/1.6 "Inter","Noto Sans TC",sans-serif;color:var(--brand)}
 #blist tr.cur td{background:var(--hl)}
 #blist a{color:var(--ink)}
+#pwt a,#pwl a{color:var(--brand)}

@@ -233,6 +233,32 @@ lineChart('pc3', '10Y', { title: 'Policy Rate vs. Inflation', sub: '%', src: 'FR
   document.getElementById('pdm').innerHTML = h + '</tbody>';
 })();
 
+/* ---------- indicators FOMC participants cite (automation/fed_watch.json) ---------- */
+(function watch() {
+  const W = Q.watch || [], SP = Q.speeches || []; if (!W.length) return;
+  document.getElementById('watchSec').hidden = false;
+  const per = p => /Q\d$/.test(p) ? p.replace('-', ' ') : mzh(p);
+  const val = (v, u) => v == null ? 'n.a.' : f2(v) + (u || '');
+  const who = cs => cs.map(c => `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.official)} ${+c.date.slice(5, 7)}/${+c.date.slice(8)}</a>`).join('、');
+  let h = `<thead><tr><th>指標</th><th class="vl">最新</th><th class="vl">期間</th><th class="vl">比較</th><th>補充</th><th>誰提到</th></tr></thead><tbody>`, g = '';
+  for (const w of W) {
+    if (w.group !== g) { g = w.group; h += `<tr class="gh"><td colspan="6">${esc(g)}</td></tr>`; }
+    const ex = w.extra.filter(e => e[1] != null).map(e => `${esc(e[0])} ${typeof e[1] === 'number' ? (Number.isInteger(e[1]) ? e[1] : f2(e[1])) : esc(e[1])}`).join('；');
+    h += `<tr><td style="white-space:normal;min-width:16em"><a href="#${w.page}">${esc(w.label)}</a>${w.how ? `<div class="note" style="white-space:normal">${esc(w.how)}</div>` : ''}</td><td class="vl"><b>${val(w.value, w.unit)}</b></td><td class="vl note">${per(w.period)}</td>` +
+      `<td class="vl">${w.cmp == null ? '—' : `${esc(w.cmp_label)} ${val(w.cmp, w.unit)}`}</td><td style="white-space:normal;text-align:left;min-width:10em">${ex}</td><td style="white-space:normal;text-align:left">${who(w.cites)}</td></tr>`;
+  }
+  document.getElementById('pwt').innerHTML = h + '</tbody>';
+  // the lead: one line per speech, newest first, with what that official looks at and where it stands now
+  const byId = Object.fromEntries(W.map(w => [w.id, w]));
+  const lines = [...SP].sort((a, b) => a.date < b.date ? 1 : -1).map(s => {
+    const ids = [...new Set(s.points.flatMap(p => p.indicators))].filter(i => byId[i]).slice(0, 3);
+    return `<b>${esc(s.official)}</b>（${esc(s.role)}，${+s.date.slice(5, 7)}/${+s.date.slice(8)}〈<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>〉）看的指標，最新：` +
+      ids.map(i => `${esc(byId[i].short)} ${val(byId[i].value, byId[i].unit)}`).join('、') + '。';
+  });
+  document.getElementById('pwl').innerHTML = lines.join('<br>');
+  document.getElementById('pwn').textContent = '每個指標的「誰提到」連到官方講稿，指標名稱下方是本站的算法。講稿清單在 automation/fed_watch.json，新的演講要先在官網讀過才會加入。';
+})();
+
 /* ---------- FOMC calendar ---------- */
 (function calendar() {
   const up = MEET.filter(x => x.end >= today).slice(0, 6), rel = Q.releases || [];

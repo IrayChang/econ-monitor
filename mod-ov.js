@@ -407,6 +407,9 @@ function renderStates(){
       `近 3 個月年化：核心 PCE ${pct(fastV(p))}、核心 CPI ${pct(fastV(c))}，${fastV(p)>trendV(p)+0.2?'快於過去一年，短期動能偏熱':fastV(p)<trendV(p)-0.2?'慢於過去一年，短期動能降溫':'與過去一年相近'}。`];
     if(X.trim||X.median) lines.push(`排除極端項目的底層通膨：${X.trim?`截尾平均 PCE ${pct(X.trim[1])}`:''}${X.trim&&X.median?'、':''}${X.median?`median CPI ${pct(X.median[1])}`:''}${X.trim&&trendV(p)-X.trim[1]>0.5?'，明顯低於核心，漲幅集中在少數項目':''}。`);
     if(X.supply&&X.supply.sup!=null&&X.supply.tot>X.supply.trend) lines.push(`聖路易聯儲估計，超出趨勢的核心通膨約 ${Math.round(X.supply.sup/(X.supply.tot-X.supply.trend)*100)}% 來自供給衝擊。`);
+    // what FOMC participants say they watch (automation/fed_watch.json), with who cited it and when
+    const W=(X.watch||[]).filter(w=>w.value!=null&&w.cites&&w.cites.length);
+    if(W.length) lines.push('委員關注：'+W.map(w=>`${esc(w.short)} ${fx(w.value)}${w.unit}（${esc(w.cites[0].official)} ${dzh(w.cites[0].date)} 提到）`).join('、')+'。');
     cards.push({k:'通膨',word,tn,lines,href:'pce'}); }
   { const u=rd('ur'), n=rd('nfp'), c=rd('icl'), tones=[u.tn,n.tn,c.tn], bad=tones.filter(x=>x==='bad').length, good=tones.filter(x=>x==='good').length;
     const word=bad>good?'降溫':good>bad?'轉強':'穩定', tn=bad>good?'bad':good>bad?'good':'flat';
