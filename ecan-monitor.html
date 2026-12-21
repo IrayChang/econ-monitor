@@ -300,24 +300,30 @@
   <div id="ovapp">
   <div class="toolbar"><span class="status" id="status"></span></div><div class="tip" id="tip" hidden></div>
 <div id="appOv">
-<section class="st" aria-labelledby="oWkT">
-  <h2 id="oWkT">這週公布了什麼</h2>
-  <p class="sth" id="oWkH"></p>
-  <div class="wkl" id="oWk"></div>
+<section class="mand" aria-labelledby="oMT">
+  <h2 id="oMT">聯準會的雙重使命</h2>
+  <p class="mandv" id="oMv"></p>
+  <div class="mandg">
+    <figure class="mandc"><div id="oMc"></div><figcaption id="oMcap"></figcaption></figure>
+    <div class="mandp"><div class="mandb" id="oMp"></div><div class="mandb" id="oMe"></div></div>
+  </div>
 </section>
-<section class="st" aria-labelledby="oStT">
-  <h2 id="oStT">四個面向</h2>
-  <p class="sth">狀態依各指標趨勢線的方向判斷，規則與下方儀表板相同；每張卡列出判斷依據。點卡片前往該頁。</p>
-  <div class="stg" id="oSt"></div>
+<section class="st" aria-labelledby="oPT">
+  <h2 id="oPT">政策與官員談話</h2>
+  <div class="pol2"><div class="polk" id="oPk"></div><div class="pols" id="oPs"></div></div>
 </section>
-<section class="st" aria-labelledby="oNxT">
-  <h2 id="oNxT">接下來看什麼</h2>
-  <p class="sth">未來兩週的公布與下一次 FOMC，以及每一項要回答的問題。</p>
-  <div class="wkl" id="oNx"></div>
+<section class="st" aria-labelledby="oET">
+  <h2 id="oET">經濟環境</h2>
+  <div class="envk" id="oEnv"></div>
+  <div class="st2">
+    <section class="st" aria-labelledby="oWkT"><h3 id="oWkT">這週公布了什麼</h3><div class="wkl" id="oWk"></div><p class="sth" id="oWkH"></p></section>
+    <section class="st" aria-labelledby="oNxT"><h3 id="oNxT">接下來看什麼</h3><div class="wkl" id="oNx"></div></section>
+  </div>
 </section>
-<h2 class="ovdiv">細節</h2>
+<details class="ovmore" id="oMore">
+<summary><span>更多細節</span><span class="hint">12 項關鍵指標、通膨走勢、完整儀表板與趨勢小圖</span></summary>
 <section class="ovsec" aria-labelledby="oVerT" hidden>
-  <div class="ovsh"><h2 id="oVerT">各面向一覽</h2><span class="hint">依趨勢線近 6 個月（GDP 為近 2 季）的方向。紅＝朝不利方向、綠＝朝有利方向、灰＝持平或中性。點卡片跳到該組的小圖</span></div>
+  <div class="ovsh"><h2 id="oVerT">各面向一覽</h2></div>
   <div class="verd" id="oVerd"></div>
 </section>
 <section class="ovsec" aria-labelledby="oKpiT">
@@ -332,12 +338,12 @@
     <div class="tblw" id="oInTb" hidden></div>
     <div class="legend" id="oInL"></div>
   </section>
-  <section class="panel">
+  <section class="panel" hidden>
     <div class="ph"><h2>Calendar</h2><span class="hint" id="ocHint"></span></div>
     <div class="tw" id="ocTbl"></div>
   </section>
 </div>
-<details class="summary" id="oSum">
+<details class="summary" id="oSum" hidden>
   <summary class="ph"><h2 id="oSumT">Trend summary</h2><span class="hint">文字版：各面向逐項說明，點此展開</span></summary>
   <ul id="oSumList"></ul>
 </details>
@@ -360,6 +366,7 @@
   <div id="oGrid"></div>
 </section>
 
+</details>
 <div id="lead"></div>
 
 <footer class="notes">

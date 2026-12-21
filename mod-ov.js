@@ -388,9 +388,9 @@ function releases(){
 }
 function renderWeek(){
   const from=addD(TODAY,-7), rel=releases().filter(x=>x.arr&&x.d>from&&x.d<=TODAY&&relFacts(x.src).length);
-  $('#oWkH').textContent=`${dzh(addD(from,1))}–${dzh(TODAY)} 公布的數據。箭頭是該指標趨勢線近 ${'6'} 個月的方向，顏色依本站規則：紅＝不利、綠＝有利。`;
+  $('#oWkH').textContent=`${dzh(addD(from,1))}–${dzh(TODAY)} 公布。滑過一列看完整數字，點一列前往該頁或分析報告。`;
   $('#oWk').innerHTML=rel.length?rel.map(x=>{ const ind=IN(TREND[x.src]), r=ind?read(ind):null, tn=ind?tone(ind,r):'flat', dk=r&&r.dir>0?'up':r&&r.dir<0?'down':'flat';
-    return `<a class="wkr" href="#${x.brief?'brief-'+x.brief:PAGE[x.src]}"><span class="wkd">${dzh(x.d)}</span><span class="wkn">${esc(x.n)}${x.brief?'<span class="wkb">分析報告 →</span>':''}</span><span class="wkf">${relFacts(x.src).filter(Boolean).map(esc).join('<span class="sep">·</span>')}</span>
+    return `<a class="wkr" href="#${x.brief?'brief-'+x.brief:PAGE[x.src]}"><span class="wkd">${dzh(x.d)}</span><span class="wkn">${esc(x.n)}${x.brief?'<span class="wkb">分析報告 →</span>':''}</span><span class="wkf" title="${esc(relFacts(x.src).filter(Boolean).join('；'))}">${esc(relFacts(x.src).filter(Boolean)[0]||'')}</span>
       <span class="wkt ${tn}">${ICON[dk]}${ind?esc(ind.n.replace(/（.*）/,''))+' 趨勢'+(r.dir==null?'—':r.dir>0?'上升':r.dir<0?'下降':'持平'):''}</span></a>`; }).join('')
     : '<p class="note">過去 7 天沒有本站追蹤的數據公布。</p>';
 }
@@ -410,15 +410,15 @@ function renderStates(){
     // what FOMC participants say they watch (automation/fed_watch.json), with who cited it and when
     const W=(X.watch||[]).filter(w=>w.value!=null&&w.cites&&w.cites.length);
     if(W.length) lines.push('委員關注：'+W.map(w=>`${esc(w.short)} ${fx(w.value)}${w.unit}（${esc(w.cites[0].official)} ${dzh(w.cites[0].date)} 提到）`).join('、')+'。');
-    cards.push({k:'通膨',word,tn,lines,href:'pce'}); }
+    cards.push({k:'通膨',word,tn,lines,href:'pce',big:pct(trendV(p)),bigLab:'核心 PCE 年增（目標 2%）',why:`近 3 個月年化 ${pct(fastV(p))}，${fastV(p)>trendV(p)+0.2?'快於':fastV(p)<trendV(p)-0.2?'慢於':'接近'}過去一年`}); }
   { const u=rd('ur'), n=rd('nfp'), c=rd('icl'), tones=[u.tn,n.tn,c.tn], bad=tones.filter(x=>x==='bad').length, good=tones.filter(x=>x==='good').length;
     const word=bad>good?'降溫':good>bad?'轉強':'穩定', tn=bad>good?'bad':good>bad?'good':'flat';
-    cards.push({k:'就業',word,tn,href:'nfp',lines:[`失業率 3 個月平均 <b>${pct(trendV(u))}</b>${chg(u)}；最新一個月 ${pct(fastV(u))}。`,
+    cards.push({k:'就業',word,tn,href:'nfp',big:pct(trendV(u)),bigLab:'失業率（3 個月平均）',why:`非農 6 個月平均 ${sg(trendV(n),0)}k`,lines:[`失業率 3 個月平均 <b>${pct(trendV(u))}</b>${chg(u)}；最新一個月 ${pct(fastV(u))}。`,
       `非農就業 6 個月平均 ${sg(trendV(n),0)}k${chg(n)}；最新一個月 ${sg(fastV(n),0)}k。`,
       `初領失業金月均 ${fx(fastV(c),0)}k，6 個月平均 ${fx(trendV(c),0)}k${chg(c)}。`]}); }
   { const ids=['gdp','core','ctrl','ism_m','ism_s'].map(rd), bad=ids.filter(x=>x.tn==='bad').length, good=ids.filter(x=>x.tn==='good').length;
     const word=good>bad?'加速':bad>good?'放緩':'穩定', tn=good>bad?'good':bad>good?'bad':'flat', [g,cg,ct,im,is]=ids;
-    cards.push({k:'成長',word,tn,href:'gdp',lines:[`實質 GDP 年增 <b>${pct(trendV(g))}</b>，${lab(GQ[g.r.tf])} 季增年率 ${pct(fastV(g))}；核心 GDP（民間最終銷售）4 季平均 ${pct(trendV(cg))}。`,
+    cards.push({k:'成長',word,tn,href:'gdp',big:pct(trendV(g)),bigLab:'實質 GDP 年增',why:`ISM 製造業 ${fx(fastV(im))}、服務業 ${fx(fastV(is))}`,lines:[`實質 GDP 年增 <b>${pct(trendV(g))}</b>，${lab(GQ[g.r.tf])} 季增年率 ${pct(fastV(g))}；核心 GDP（民間最終銷售）4 季平均 ${pct(trendV(cg))}。`,
       `零售控制組 3 個月年化 ${pct(fastV(ct))}，年增 ${pct(trendV(ct))}${chg(ct)}。`,
       `ISM 製造業 ${fx(fastV(im))}、服務業 ${fx(fastV(is))}（50 以上為擴張）；6 個月平均 ${fx(trendV(im))} 與 ${fx(trendV(is))}。`]}); }
   { const p=rd('pce'), nx=(X.fomc||[]).find(m=>m.end>=TODAY), sme=X.sme&&X.sme.path.find(x=>nx&&x.d===nx.end);
@@ -427,8 +427,86 @@ function renderStates(){
     const lines=[`目標區間 <b>${fx(X.range.lo)}–${fx(X.range.hi)}%</b>${rnText}（中點 ${fx(mid)}%）；減去核心 PCE 年增，實質政策利率約 ${fx(mid-trendV(p))}%。`];
     if(nx) lines.push(`下次 FOMC ${dzh(nx.start)}–${dzh(nx.end)}${nx.sep?'，會公布新的經濟預測（SEP）':''}${sme?`。紐約聯儲 SME（${dzh(X.sme.release)} 調查）中位數預期會後 ${fx(sme.p50)}%`:''}。`);
     if(X.sep){ const j=X.sep.years.indexOf(TODAY.slice(0,4)); if(j>=0) lines.push(`最新 SEP（${dzh(X.sep.date)}）的 ${X.sep.years[j]} 年底利率中位數 ${fx(X.sep.ffr[j])}%，長期 ${fx(X.sep.ffr.at(-1))}%。`); }
-    cards.push({k:'政策',word,tn,href:'policy',lines}); }
-  $('#oSt').innerHTML=cards.map(c=>`<a class="stc" href="#${c.href}"><span class="stk">${c.k}</span><span class="stw ${c.tn}">${esc(c.word)}</span><ul>${c.lines.map(l=>`<li>${l}</li>`).join('')}</ul><span class="stm">看 ${c.href==='policy'?'Policy':c.href.toUpperCase()} 頁 →</span></a>`).join('');
+    cards.push({k:'政策',word,tn,href:'policy',lines,big:`${fx(X.range.lo)}–${fx(X.range.hi)}%`,bigLab:'聯邦資金目標區間',why:nx?`下次 FOMC ${dzh(nx.end)}${sme?`，SME 預期會後 ${fx(sme.p50)}%`:''}`:''}); }
+  // one glance per card: the state, one number, one reason; the evidence folds under 判斷依據
+  $('#oSt').innerHTML=cards.map(c=>`<div class="stc"><a class="sth2" href="#${c.href}"><span class="stk">${c.k}</span><span class="stw ${c.tn}">${esc(c.word)}</span></a>`+
+    `<span class="stbig">${esc(c.big||'')}</span><span class="stbl">${esc(c.bigLab||'')}</span><span class="stwhy">${esc(c.why||'')}</span>`+
+    `<details class="stdet"><summary>判斷依據</summary><ul>${c.lines.map(l=>`<li>${l}</li>`).join('')}</ul></details></div>`).join('');
+}
+/* ---------- the dual mandate: where inflation and unemployment stand against the Fed's goals ---------- */
+const WATCH = Object.fromEntries((X.watch||[]).map(w=>[w.id,w]));
+const cite = w => w&&w.cites&&w.cites.length ? `<span class="who">${esc(w.cites[0].official)} ${dzh(w.cites[0].date)}</span>` : '';
+const wrow = (id,lab) => { const w=WATCH[id]; if(!w||w.value==null) return ''; return `<li><span>${esc(lab||w.short)}</span><b>${fx(w.value)}${w.unit}</b>${w.cmp!=null?`<i>${esc(w.cmp_label)} ${fx(w.cmp)}${w.unit}</i>`:''}${cite(w)}</li>`; };
+function renderMandate(){
+  const P=IN('pce'), U=IN('ur'), pr=read(P), ur=read(U);
+  const pi=P.trend[pr.tt], pi3=P.fast[pr.tf], u=U.fast[last(U.fast)], u3=U.trend[ur.tt];
+  const ustar=X.sep&&X.sep.ur?X.sep.ur.at(-1):null, gp=pi-2, gu=ustar==null?null:u3-ustar;
+  $('#oMv').innerHTML=`物價：核心 PCE 年增 <b>${pct(pi)}</b>，比 2% 目標高 ${fx(gp)} 個百分點。就業：失業率 3 個月平均 <b>${pct(u3)}</b>`+
+    (gu==null?'。':`，${gu<0?'低於':'高於'} FOMC 對長期失業率的估計（${pct(ustar)}）${fx(Math.abs(gu))} 個百分點。`)+
+    (gu==null?'':` 以百分點計，目前離${Math.abs(gp)>Math.abs(gu)?'物價':'就業'}目標較遠。`);
+  // price stability
+  $('#oMp').innerHTML=`<h3>物價穩定 <span>目標：PCE 年增 2%</span></h3><div class="mbig ${gp>0.2?'bad':gp<-0.2?'cool':''}">${pct(pi)}<small>核心 PCE 年增 · ${lab(MO[pr.tt])}</small></div>`+
+    `<ul class="mrows"><li><span>近 3 個月年化</span><b>${pct(pi3)}</b></li>${X.trim?`<li><span>截尾平均 PCE（達拉斯）</span><b>${pct(X.trim[1])}</b></li>`:''}`+
+    wrow('pce_breadth_12m','通膨廣度（12 個月 >3% 項目占比）')+wrow('core_svc_ex_housing_pce','核心服務（不含住房）')+wrow('shelter_cpi','CPI 住房')+wrow('sce_1y','消費者 1 年通膨預期')+wrow('sce_5y','消費者 5 年通膨預期')+`</ul>`;
+  // maximum employment
+  const nfp=IN('nfp'), nr=read(nfp), icl=IN('icl'), cr=read(icl);
+  $('#oMe').innerHTML=`<h3>充分就業 <span>參考：FOMC 長期失業率估計${ustar==null?'':' '+pct(ustar)}</span></h3><div class="mbig">${pct(u3)}<small>失業率（3 個月平均）· 最新一個月 ${pct(u)}</small></div>`+
+    `<ul class="mrows"><li><span>非農就業 6 個月平均</span><b>${sg(nfp.trend[nr.tt],0)}k</b><i>最新 ${sg(nfp.fast[nr.tf],0)}k</i></li><li><span>初領失業金（月均）</span><b>${fx(icl.fast[cr.tf],0)}k</b></li>`+
+    wrow('wages','平均時薪年增')+wrow('hpw','紐約聯儲 HPW 勞動市場緊度')+`</ul>`;
+  // chart: the last 24 months as a path in (unemployment, core PCE) space, the goal, and the FOMC's projected path
+  const el=$('#oMc'), pts=[];
+  for(let t=0;t<MO.length;t++) if(P.trend[t]!=null&&U.fast[t]!=null) pts.push({t,x:U.fast[t],y:P.trend[t]});
+  const path=pts.slice(-24), sep=X.sep?X.sep.years.map((y,j)=>({y,x:X.sep.ur[j],v:X.sep.core[j]})).filter(s=>s.y!=='Longer run'&&s.y>TODAY.slice(0,4)&&s.x!=null&&s.v!=null):[];   // years still ahead
+  $('#oMcap').textContent=`過去 24 個月的位置（橫軸失業率、縱軸核心 PCE 年增；點越深越新），圓圈是目標，菱形是 FOMC ${X.sep?dzh(X.sep.date):''} 經濟預測中未來幾年的年底中位數，看 FOMC 預期怎麼回到目標。`;
+  const draw=()=>{
+    const W=Math.max(300,el.clientWidth||520), H=Math.round(Math.min(560,Math.max(320,W*0.9))), pl=46,pr_=18,pt=16,pb=40, x0=pl,x1=W-pr_,y0=pt,y1=H-pb;
+    const xs=[...path.map(p=>p.x),...sep.map(s=>s.x),ustar??4].filter(v=>v!=null), ys=[...path.map(p=>p.y),...sep.map(s=>s.v),2];
+    const gx=nice(Math.min(...xs)-0.2,Math.max(...xs)+0.2,5), gy=nice(Math.min(...ys)-0.2,Math.max(...ys)+0.2,5);
+    const X_=v=>x0+(v-gx.lo)/(gx.hi-gx.lo)*(x1-x0), Y_=v=>y1-(v-gy.lo)/(gy.hi-gy.lo)*(y1-y0);
+    const c=n=>getComputedStyle($('#ovapp')).getPropertyValue(n).trim();
+    let g='';
+    for(let v=gy.lo;v<=gy.hi+1e-9;v+=gy.step) g+=`<line x1="${x0}" x2="${x1}" y1="${Y_(v)}" y2="${Y_(v)}" stroke="${c('--line')}"/><text x="${x0-6}" y="${Y_(v)+4}" text-anchor="end">${fmtT(v,gy.step)}</text>`;
+    for(let v=gx.lo;v<=gx.hi+1e-9;v+=gx.step) g+=`<text x="${X_(v)}" y="${y1+16}" text-anchor="middle">${fmtT(v,gx.step)}</text>`;
+    g+=`<text x="${(x0+x1)/2}" y="${H-6}" text-anchor="middle">失業率（%）</text><text x="12" y="${(y0+y1)/2}" text-anchor="middle" transform="rotate(-90 12 ${(y0+y1)/2})">核心 PCE 年增（%）</text>`;
+    g+=`<line x1="${x0}" x2="${x1}" y1="${Y_(2)}" y2="${Y_(2)}" stroke="${c('--good')}" stroke-dasharray="4 3"/>`;
+    if(ustar!=null) g+=`<line x1="${X_(ustar)}" x2="${X_(ustar)}" y1="${y0}" y2="${y1}" stroke="${c('--good')}" stroke-dasharray="4 3"/>`;
+    let d=''; path.forEach((p,k)=>{ d+=(k?'L':'M')+X_(p.x).toFixed(1)+' '+Y_(p.y).toFixed(1); });
+    g+=`<path d="${d}" fill="none" stroke="${c('--muted')}" stroke-width="1.2" opacity=".6"/>`;
+    path.forEach((p,k)=>{ const a=0.2+0.8*k/Math.max(1,path.length-1); g+=`<circle cx="${X_(p.x)}" cy="${Y_(p.y)}" r="${k===path.length-1?6:3.2}" fill="${c('--bad')}" fill-opacity="${a.toFixed(2)}"><title>${lab(MO[p.t])}：失業率 ${fx(p.x)}%，核心 PCE ${fx(p.y)}%</title></circle>`; });
+    const L=path.at(-1), F=path[0];
+    if(L) g+=`<text x="${X_(L.x)+10}" y="${Y_(L.y)-8}" class="lbl">${lab(MO[L.t])}</text>`;
+    if(F) g+=`<text x="${X_(F.x)+8}" y="${Y_(F.y)+14}" class="dim">${lab(MO[F.t])}</text>`;
+    sep.forEach(s=>{ const cx=X_(s.x), cy=Y_(s.v); g+=`<path d="M${cx} ${cy-6}L${cx+6} ${cy}L${cx} ${cy+6}L${cx-6} ${cy}Z" fill="none" stroke="${c('--k1')}" stroke-width="1.6"/><text x="${cx-9}" y="${cy+4}" text-anchor="end" class="sep">${esc(s.y)}</text>`; });
+    if(ustar!=null){ const cx=X_(ustar), cy=Y_(2); g+=`<circle cx="${cx}" cy="${cy}" r="9" fill="none" stroke="${c('--good')}" stroke-width="2"/><text x="${cx+13}" y="${cy+16}" class="goal">目標</text>`; }
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="雙重使命：失業率與核心 PCE 的位置">${g}</svg>`;
+  };
+  refit(el,draw); draw();
+}
+/* ---------- policy: the setting, the next meeting, and what officials said in their latest speeches ---------- */
+function renderPolicy(){
+  const P=IN('pce'), pi=P.trend[read(P).tt], nx=(X.fomc||[]).find(m=>m.end>=TODAY), sme=X.sme&&nx?X.sme.path.find(x=>x.d===nx.end):null;
+  const j=X.sep?X.sep.years.indexOf(TODAY.slice(0,4)):-1, j2=X.sep?X.sep.years.indexOf(String(+TODAY.slice(0,4)+1)):-1;
+  $('#oPk').innerHTML=`<div class="pbig">${fx(X.range.lo)}–${fx(X.range.hi)}%<small>聯邦資金目標區間${rnText?' · 區間資料尚未更新':''}</small></div><ul class="mrows">`+
+    `<li><span>實質政策利率（中點減核心 PCE 年增）</span><b>${fx(mid-pi)}%</b></li>`+
+    (nx?`<li><span>下次 FOMC</span><b>${dzh(nx.start)}–${dzh(nx.end)}</b><i>${nx.sep?'會公布新的經濟預測':''}</i></li>`:'')+
+    (sme?`<li><span>市場調查（SME）預期會後</span><b>${fx(sme.p50)}%</b><i>${dzh(X.sme.release)} 調查</i></li>`:'')+
+    (j>=0?`<li><span>FOMC 預測 ${X.sep.years[j]} 年底利率中位數</span><b>${fx(X.sep.ffr[j])}%</b><i>${dzh(X.sep.date)} SEP</i></li>`:'')+
+    (j2>=0?`<li><span>FOMC 預測 ${X.sep.years[j2]} 年底利率中位數</span><b>${fx(X.sep.ffr[j2])}%</b></li>`:'')+`</ul><a class="more" href="#policy">看 Policy 頁 →</a>`;
+  const sp=[...(X.speeches||[])].sort((a,b)=>a.date<b.date?1:-1).slice(0,3);
+  $('#oPs').innerHTML=sp.map(s=>`<article class="spk"><header><b>${esc(s.official)}</b><span>${esc(s.role)} · ${dzh(s.date)}</span><a href="${esc(s.url)}" target="_blank" rel="noopener">〈${esc(s.title)}〉</a></header><ul>`+
+    s.points.slice(0,2).map(p=>{ const now=p.indicators.map(i=>WATCH[i]).filter(w=>w&&w.value!=null).slice(0,2).map(w=>`${esc(w.short)} ${fx(w.value)}${w.unit}`).join('、');
+      return `<li>${esc(p.note)}${now?`<span class="now">現在：${now}</span>`:''}</li>`; }).join('')+`</ul></article>`).join('')+
+    `<p class="sth">官員發言是本站對官網講稿的轉述，不是原文引用；「現在」是該指標的最新數值。</p>`;
+}
+/* ---------- the economic environment: growth and demand ---------- */
+function renderEnv(){
+  const r=id=>{ const ind=IN(id), x=read(ind); return {ind,x,v:ind.trend[x.tt],f:ind.fast[x.tf],tn:tone(ind,x)}; };
+  const g=r('gdp'), cg=r('core'), ct=r('ctrl'), im=r('ism_m'), is=r('ism_s');
+  const card=(lab,big,sub,tn,href)=>`<a class="envc" href="#${href}"><span class="stk">${lab}</span><b class="${tn}">${big}</b><span>${sub}</span></a>`;
+  $('#oEnv').innerHTML=card('實質 GDP',pct(g.f),`${lab(GQ[g.x.tf])} 季增年率；年增 ${pct(g.v)}`,g.tn,'gdp')+
+    card('民間國內最終購買',pct(cg.f),`季增年率；4 季平均 ${pct(cg.v)}`,cg.tn,'gdp')+
+    card('零售控制組',pct(ct.f),`3 個月年化；年增 ${pct(ct.v)}`,ct.tn,'retail')+
+    card('ISM 製造業／服務業',`${fx(im.f)}／${fx(is.f)}`,'50 以上為擴張',im.tn,'ism');
 }
 // what to watch: releases and the FOMC meeting in the next two weeks, each with the question it will answer
 function renderNext(){
@@ -456,6 +534,11 @@ function renderNext(){
 
 $('#appOv').hidden=false;
 document.querySelector('.wrap').classList.add('wide');
-renderToolbar(); renderWeek(); renderStates(); renderNext(); renderVerd(); renderKpi(); renderInfl(); renderSum(); renderCal(); renderTbl(); renderGrid();
+renderToolbar(); renderMandate(); renderPolicy(); renderEnv(); renderWeek(); renderNext();
+// everything under 更多細節 renders on first open, so its charts are drawn at the width they are shown at
+let moreDone=false; const more=()=>{ if(moreDone) return; moreDone=true; renderVerd(); renderKpi(); renderInfl(); renderSum(); renderCal(); renderTbl(); renderGrid(); };
+const MORE=$('#oMore'); let mo0=false; try{ mo0=localStorage.getItem('hvdemo.ov.more')==='1'; }catch(e){}
+MORE.open=mo0; if(mo0) more();
+MORE.addEventListener('toggle',()=>{ if(MORE.open) more(); try{ localStorage.setItem('hvdemo.ov.more',MORE.open?'1':'0'); }catch(e){} });
 
 })();
