@@ -676,8 +676,8 @@ if (D.disp) (function breadth() {
   const BM = P.y12.map((_, k) => { const y = +P.start.slice(0, 4) + Math.floor((+P.start.slice(5) - 1 + k) / 12), m = (+P.start.slice(5) - 1 + k) % 12 + 1; return `${y}-${String(m).padStart(2, '0')}`; });
   const BL = BM.length - 1, last = P.comps.length, thr = P.thr;
   const y12 = P.y12[BL], a6 = P.a6[BL];
-  const vsPrev = (v, p) => { if (p == null) return ''; const d = Math.round(v) - Math.round(p);
-    return `（${mzh(BM[BL - 1])}為 ${p.toFixed(2)}%，${d === 0 ? '持平' : (d > 0 ? '增加 ' : '減少 ') + Math.abs(d) + ' 個百分點'}）`; };
+  const vsPrev = (v, p) => { if (p == null) return ''; const d = +(+v.toFixed(2) - +p.toFixed(2)).toFixed(2);
+    return `（${mzh(BM[BL - 1])}為 ${p.toFixed(2)}%，${d === 0 ? '持平' : (d > 0 ? '增加 ' : '減少 ') + Math.abs(d).toFixed(2) + ' 個百分點'}）`; };
   const peakA6 = Math.max(...P.a6), peakA6m = BM[P.a6.indexOf(peakA6)];
   const cmp = (v, pre) => v > pre + 3 ? '仍明顯高於' : v < pre - 3 ? '已低於' : '接近';
   document.getElementById('brdTxt').innerHTML =
