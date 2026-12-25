@@ -129,7 +129,7 @@ seriesChart('uc8', opt({ title: 'Term Premia by Maturity (ACM)', sub: '%', r: '5
 /* ---------- auctions: recent results against the previous six of the same security, the schedule ahead ---------- */
 const secName = a => `${a.t}${a.k === 'TIPS' ? ' TIPS' : a.k === 'FRN' ? ' FRN' : ''}${a.re ? ' (reopening)' : ''}`;
 (function auctions() {
-  // auctions already held in the tentative schedule but not yet in Fiscal Data are listed as pending
+  // auctions already held in the tentative schedule but without a result yet are listed as pending
   const held = SCH.filter(x => x.d <= DY[LD] && x.d > (AU[0] || { d: '' }).d && !AU.some(a => a.d === x.d && a.t === x.t && a.k === x.k)).map(x => ({ ...x, amt: null, btc: null })).reverse();
   const rows = [...held, ...AU].slice(0, 18);
   const prev6 = a => AU.filter(b => b.t === a.t && b.k === a.k && b.d < a.d && b.btc != null).slice(0, 6);
@@ -140,7 +140,7 @@ const secName = a => `${a.t}${a.k === 'TIPS' ? ' TIPS' : a.k === 'FRN' ? ' FRN' 
   for (const a of rows) {
     const p = prev6(a), pend = a.btc == null;
     h += `<tr><td>${wlab(a.d)} ${a.d.slice(0, 4)} <b>${secName(a)}</b></td><td class="vl">${a.amt ?? 'n.a.'}</td>` +
-      (pend ? `<td colspan="6" class="note">Results not yet in Treasury Fiscal Data</td>` :
+      (pend ? `<td colspan="6" class="note">Result not yet available from TreasuryDirect</td>` :
       `<td>${a.y == null ? 'n.a.' : a.k === 'FRN' ? `${(a.y * 100).toFixed(1)} bp margin` : a.y.toFixed(2)}</td><td class="vl"><b>${a.btc.toFixed(2)}</b></td><td>${dlt(a.btc, avg(p, 'btc'), 2, 1) || 'n.a.'}</td>` +
       `<td class="vl">${a.ind?.toFixed(2) ?? 'n.a.'}</td><td>${a.dir?.toFixed(2) ?? 'n.a.'}</td><td>${a.pd?.toFixed(2) ?? 'n.a.'}${dlt(a.pd, avg(p, 'pd'), 2, -1)}</td>`) + '</tr>';
   }
@@ -160,7 +160,7 @@ const secName = a => `${a.t}${a.k === 'TIPS' ? ' TIPS' : a.k === 'FRN' ? ' FRN' 
     const xs = AU.filter(a => a.t === s && a.k === 'Nominal' && a.btc != null).reverse();
     if (xs.length < 2) { plot.innerHTML = '<p class="note">Not enough auctions.</p>'; return; }
     hv(plot, { W: 460, H: 330, months: xs.map(a => a.d), start: 0, title: `${s} Note/Bond Auctions`, sub: 'Bid-to-Cover (L); Primary Dealers, % of Competitive (R)',
-      src: 'U.S. Treasury, Fiscal Data', series: [{ name: 'Bid-to-cover', v: xs.map(a => a.btc), c: '--c1', axis: 'L' }, { name: 'Primary dealer share', v: xs.map(a => a.pd), c: '--c2', axis: 'R' }],
+      src: 'U.S. Treasury (TreasuryDirect, Fiscal Data)', series: [{ name: 'Bid-to-cover', v: xs.map(a => a.btc), c: '--c1', axis: 'L' }, { name: 'Primary dealer share', v: xs.map(a => a.pd), c: '--c2', axis: 'R' }],
       fmt: v => v.toFixed(2) });
     tb.innerHTML = `<span class="seg" role="group" aria-label="Security">${SEC.map(k => `<button type="button" data-s="${k}" aria-pressed="${k === s}">${k.replace('-Year', 'Y')}</button>`).join('')}</span>`;
   };
