@@ -669,87 +669,95 @@ document.getElementById('stk').addEventListener('click', ev => {
   else if (b.dataset.r) { STK.r = b.dataset.r; drawStack(); drawTable(); }
 });
 
-/* ---------- breadth (PCE dispersion) ---------- */
+/* ---------- breadth (PCE component price changes on the Dallas Fed's 177 components; pipeline/breadth.py) ---------- */
 let BREADTH_REDRAW = null;
-if (D.disp) (function breadth() {
-  const P = D.disp, sec = document.getElementById('brd'); sec.hidden = false;
-  const BM = P.y12.map((_, k) => { const y = +P.start.slice(0, 4) + Math.floor((+P.start.slice(5) - 1 + k) / 12), m = (+P.start.slice(5) - 1 + k) % 12 + 1; return `${y}-${String(m).padStart(2, '0')}`; });
-  const BL = BM.length - 1, last = P.comps.length, thr = P.thr;
-  const y12 = P.y12[BL], a6 = P.a6[BL];
-  const vsPrev = (v, p) => { if (p == null) return ''; const d = +(+v.toFixed(2) - +p.toFixed(2)).toFixed(2);
-    return `（${mzh(BM[BL - 1])}為 ${p.toFixed(2)}%，${d === 0 ? '持平' : (d > 0 ? '增加 ' : '減少 ') + Math.abs(d).toFixed(2) + ' 個百分點'}）`; };
-  const peakA6 = Math.max(...P.a6), peakA6m = BM[P.a6.indexOf(peakA6)];
-  const cmp = (v, pre) => v > pre + 3 ? '仍明顯高於' : v < pre - 3 ? '已低於' : '接近';
+if (D.dist) (function breadth() {
+  const P = D.dist, sec = document.getElementById('brd'); sec.hidden = false;
+  const BM = P.m12.map((_, k) => { const i = +P.start.slice(0, 4) * 12 + +P.start.slice(5) - 1 + k; return `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`; });
+  const BL = BM.length - 1, BAND = ['≤ 0', '0–2', '2–3', '3–5', '5–10', '> 10'], BC = BAND.map((_, k) => `--b${k}`);
+  const ZH = ['下跌或持平', '上漲 0–2% ', '上漲 2–3% ', '上漲 3–5% ', '上漲 5–10% ', '上漲超過 10% '];
+  const MS = { y: { v: P.m12, col: 1, tab: '12M', sub: '12-Month % Change', zh: '年增率' }, m: { v: P.m1, col: 2, tab: '1M ann.', sub: '1-Month % Change, Annualized', zh: '單月年化' } };
+  const over = b => b ? b[3] + b[4] + b[5] : null, vsPrev = (v, p) => p == null ? '' : `（前月 ${p.toFixed(2)}%，${cmpShown(v, p) ? dirWord(v, p, '增加 ', '', '減少 ') + Math.abs(+v.toFixed(2) - +p.toFixed(2)).toFixed(2) + ' 個百分點' : '持平'}）`;
+  const y = over(P.m12[BL]), y1_ = over(P.m12[BL - 1]), q = over(P.m1[BL]), q1 = over(P.m1[BL - 1]), top = P.m12[BL].indexOf(Math.max(...P.m12[BL]));
   document.getElementById('brdTxt').innerHTML =
-    `過去 12 個月，PCE 籃子 <b>${last}</b> 個細項中有 <b>${y12.toFixed(2)}%</b> 漲幅超過 ${thr}%${vsPrev(y12, P.y12[BL - 1])}，低於疫後高點 ${P.peak.v.toFixed(2)}%（${mzh(P.peak.m)}），但${cmp(y12, P.pre_y12)}疫情前二十年（1995–2019）的平均 ${P.pre_y12.toFixed(0)}%。` +
-    `只看過去 6 個月（年化），比例為 <b>${a6.toFixed(2)}%</b>${vsPrev(a6, P.a6[BL - 1])}，疫後高點 ${peakA6.toFixed(2)}%（${mzh(peakA6m)}），疫前平均 ${P.pre_a6.toFixed(2)}%，結論${Math.sign(y12 - P.pre_y12) === Math.sign(a6 - P.pre_a6) ? '相同' : '不同'}。資料至 ${mzh(BM[BL])}。`;
-  // trend chart
-  let br = store.get('brdR') || 'Max';
-  const RK = ['5Y', '10Y', '20Y', 'Max'], RB = { '5Y': 60, '10Y': 120, '20Y': 240 };
-  const tsEl = document.getElementById('brdTs');
-  tsEl.innerHTML = '<div class="plot"></div><div class="tb"></div>';
+    `${mzh(BM[BL])}，PCE 支出中有 <b>${y.toFixed(2)}%</b> 花在年增率超過 3% 的項目${vsPrev(y, y1_)}，${dirWord(y, P.pre.w12, '高於', '等於', '低於')}疫情前（1995–2019）平均的 ${P.pre.w12.toFixed(2)}%；疫後高點是 ${mzh(P.peak.w12.m)}的 ${P.peak.w12.v.toFixed(2)}%。` +
+    `占比最大的是${ZH[top]}的項目，占 ${P.m12[BL][top].toFixed(2)}%；價格較一年前下跌或持平的占 ${P.m12[BL][0].toFixed(2)}%。` +
+    `改用項目數計算，${P.n} 項中有 <b>${P.c12[BL].toFixed(2)}%</b> 年增率超過 3%，疫情前平均為 ${P.pre.c12.toFixed(2)}%。` +
+    (q == null ? '' : `只看單月年化，漲幅超過 3% 的占支出 ${q.toFixed(2)}%${vsPrev(q, q1)}，月資料波動較大。`);
+  let bm = store.get('brdM2') || 'y', br = store.get('brdR2') || '5Y', sel = null;
+  if (!MS[bm]) bm = 'y';
+  const RK = ['1Y', '5Y', '10Y', 'Max'], RB = { '1Y': 13, '5Y': 60, '10Y': 120 };
+  const tsEl = document.getElementById('brdTs'), hEl = document.getElementById('brdHist'), list = document.getElementById('brdList');
+  for (const el of [tsEl, hEl]) el.innerHTML = '<div class="plot"></div><div class="tb"></div>';
+  const mseg = () => `<span class="seg" role="group" aria-label="Measure">${Object.keys(MS).map(k => `<button type="button" data-h="${k}" aria-pressed="${k === bm}">${MS[k].tab}</button>`).join('')}</span>`;
+  const SRC = 'Federal Reserve Bank of Dallas; BEA';
+  // share of spending in each band by month, fastest at the bottom, so the warm part is the share above 3%
   const drawTs = () => {
-    const s = RB[br] ? Math.max(0, BM.length - RB[br]) : 0;
-    hv(tsEl.querySelector('.plot'), { months: BM, start: s, title: `Share of PCE Components Rising Faster than ${thr}%`, sub: '% of Components', unit: '%', src: 'Bureau of Economic Analysis',
-      series: [{ name: '12-Mo. % Change', v: P.y12, c: '--c1', axis: 'L' }, { name: '6-Mo. Annualized', v: P.a6, c: '--c2', axis: 'L' },
-        { name: `1995–2019 avg., 12-Mo. (${P.pre_y12.toFixed(2)}%)`, v: P.y12.map(() => P.pre_y12), c: '--frame', axis: 'L', dash: 1 }] });
-    tsEl.querySelector('.tb').innerHTML = `<span class="seg" role="group" aria-label="Range">${RK.map(k => `<button type="button" data-r="${k}" aria-pressed="${k === br}">${k}</button>`).join('')}</span>`;
+    const plot = tsEl.querySelector('.plot'); refit(plot, drawTs);
+    const V = MS[bm].v, s = RB[br] ? Math.max(0, BM.length - RB[br]) : 0, e = BL, n = e - s;
+    const W = fitW(plot, 460), H = 330, x0 = 40, x1 = W - 40, y0 = 50, y1 = H - 46, xw = (x1 - x0) / (n + 1), X = i => x0 + (i - s + .5) * xw, Yv = v => y1 - v / 100 * (y1 - y0);
+    const bw = n > 70 ? xw + .3 : xw * .82, gap = n > 70 ? 0 : 1;
+    let g = '';
+    for (let v = 0; v <= 100; v += 20) g += `<line x1="${x0}" x2="${x1}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="${css('--grid')}"/><text x="${x0 - 5}" y="${Yv(v) + 3.5}" font-size="10" text-anchor="end">${v}</text><text x="${x1 + 5}" y="${Yv(v) + 3.5}" font-size="10">${v}</text>`;
+    for (let t = s; t <= e; t++) { if (!V[t]) continue; let a = 0;
+      for (let k = 5; k >= 0; k--) { const h = Yv(a) - Yv(a + V[t][k]); g += `<rect x="${(X(t) - bw / 2).toFixed(2)}" y="${Yv(a + V[t][k]).toFixed(2)}" width="${bw.toFixed(2)}" height="${Math.max(0, h - gap).toFixed(2)}" fill="${css(BC[k])}"/>`; a += V[t][k]; } }
+    const yrs = [...new Set(BM.slice(s).map(m => m.slice(0, 4)))], step = Math.ceil(yrs.length / Math.max(4, Math.floor((x1 - x0) / 34)));
+    if (n < 16) for (let t = s; t <= e; t++) { const mo = +BM[t].slice(5); if ((e - t) % (W < 420 ? 3 : 2) === 0) g += `<text x="${X(t)}" y="${y1 + 14}" font-size="10" text-anchor="middle">${MON[mo - 1]}</text>`; if (t === s || mo === 1) g += `<text x="${X(t)}" y="${y1 + 27}" font-size="10" font-weight="700" text-anchor="middle">${BM[t].slice(0, 4)}</text>`; }
+    else yrs.forEach((yr, j) => { const t = BM.indexOf(yr + '-01'); if (t < s) return; g += `<line x1="${X(t) - xw / 2}" x2="${X(t) - xw / 2}" y1="${y1}" y2="${y1 + 5}" stroke="${css('--axis')}"/>`; if ((yrs.length - 1 - j) % step === 0) g += `<text x="${Math.min(x1 - 8, X(Math.min(e, t + 5)))}" y="${y1 + 16}" font-size="10.5" text-anchor="middle">${n > 130 ? yr.slice(2) : yr}</text>`; });
+    g += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="${css('--frame')}" stroke-width=".8"/>`;
+    let bd = ''; for (let t = s; t <= e; t++) if (V[t]) bd += `${bd ? 'L' : 'M'}${(X(t) - xw / 2).toFixed(1)} ${Yv(over(V[t])).toFixed(1)}H${(X(t) + xw / 2).toFixed(1)}`;
+    g += `<path d="${bd}" fill="none" stroke="${css('--ink')}" stroke-width="1.4"/>`;   // the 3% line: everything under it rose faster than 3%
+    if (bm === 'y') g += `<line x1="${x0}" x2="${x1}" y1="${Yv(P.pre.w12)}" y2="${Yv(P.pre.w12)}" stroke="${css('--ink')}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+    g += `<text x="${W / 2}" y="16" font-size="12.5" text-anchor="middle" style="fill:${css('--ink')}">Distribution of PCE Component Price Changes</text><text x="${W / 2}" y="31" font-size="11" text-anchor="middle" style="fill:${css('--ink')}">% of PCE Spending, by ${MS[bm].sub}</text>`;
+    g += `<text x="10" y="${H - 4}" font-size="10">Source:  ${SRC}</text><line class="xh" y1="${y0}" y2="${y1}" stroke="${css('--ink')}" stroke-width=".8" visibility="hidden"/>`;
+    plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of PCE spending by component price change">${g}</svg><div class="tip"></div>`;
+    tsEl.querySelector('.tb').innerHTML = mseg() + `<span class="seg" role="group" aria-label="Range">${RK.map(k => `<button type="button" data-r="${k}" aria-pressed="${k === br}">${k}</button>`).join('')}</span>` +
+      `<span class="klg">${[5, 4, 3, 2, 1, 0].map(k => `<button type="button" disabled style="cursor:default"><i style="background:${css(BC[k])}"></i><span>${BAND[k]}%</span><em>${V[BL] ? V[BL][k].toFixed(2) : 'n.a.'}</em></button>`).join('')}</span>` + `<span class="note">實線＝超過 3% 的占比（線以下合計）${bm === 'y' ? '；虛線＝其 1995–2019 平均 ' + P.pre.w12.toFixed(2) + '%' : ''}</span>`;
+    const svg = plot.querySelector('svg'), tip = plot.querySelector('.tip'), xl = plot.querySelector('.xh');
+    const out = () => { tip.style.display = 'none'; xl.setAttribute('visibility', 'hidden'); };
+    const move = ev => { const r = svg.getBoundingClientRect(), p = ev.touches ? ev.touches[0] : ev, sx = (p.clientX - r.left) / r.width * W; if (sx < x0 || sx > x1) return out();
+      const t = Math.max(s, Math.min(e, Math.floor(s + (sx - x0) / xw))); if (!V[t]) return out();
+      xl.setAttribute('x1', X(t)); xl.setAttribute('x2', X(t)); xl.setAttribute('visibility', 'visible');
+      tip.innerHTML = `<b>${plab(BM[t])} · 超過 3%：${over(V[t]).toFixed(2)}%</b><br>` + [0, 1, 2, 3, 4, 5].map(k => `<span style="color:${css(BC[k])}">■</span> ${BAND[k]}%: ${V[t][k].toFixed(2)}`).join('<br>');
+      tip.style.display = 'block'; const px = X(t) / W * r.width, tw = tip.offsetWidth; tip.style.left = Math.max(0, px + 14 + tw > r.width ? px - tw - 4 : px + 14) + 'px'; tip.style.top = (y0 / H * r.height + 6) + 'px'; };
+    svg.addEventListener('mousemove', move); svg.addEventListener('mouseleave', out); svg.addEventListener('touchstart', move, { passive: true }); svg.addEventListener('touchmove', move, { passive: true });
   };
-  tsEl.querySelector('.tb').addEventListener('click', ev => { const b = ev.target.closest('button[data-r]'); if (b) { br = b.dataset.r; store.set('brdR', br); drawTs(); } });
-  drawTs();
-  // distribution of component price changes
-  const EDG = [-Infinity, -2, 0, 1, 2, 3, 4, 5, 7.5, 10, Infinity];
-  const LBL = ['< -2', '-2–0', '0–1', '1–2', '2–3', '3–4', '4–5', '5–7.5', '7.5–10', '> 10'];
-  let hm = store.get('brdM') || 'y12', sel = null;
-  const hEl = document.getElementById('brdHist'), list = document.getElementById('brdList');
-  hEl.innerHTML = '<div class="plot"></div><div class="tb"></div>';
+  // the latest month: spending share and number of components per band; a click lists them
   const drawHist = () => {
-    const col = hm === 'y12' ? 1 : 2, bins = LBL.map(() => []);
-    for (const c of P.comps) { const v = c[col]; if (v == null) continue; const k = EDG.findIndex((e, j) => v >= e && v < EDG[j + 1]); bins[k].push(c); }
-    const tot = bins.reduce((a, b) => a + b.length, 0), pct = bins.map(b => b.length / tot * 100);
-    const plot = hEl.querySelector('.plot'); refit(plot, drawHist);
-    const W = fitW(plot, 460), H = 330, x0 = 40, x1 = W - 40, y0 = 50, y1 = H - 46, bw = (x1 - x0) / LBL.length;
-    const ax = nice(0, Math.max(...pct), 5), Yv = v => y1 - v / ax.hi * (y1 - y0);
+    const col = MS[bm].col, bins = BAND.map(() => []);
+    for (const c of P.comps) { const v = c[col]; if (v != null) bins[[0, 2, 3, 5, 10].filter(x => v > x).length].push(c); }
+    const pct = MS[bm].v[BL], plot = hEl.querySelector('.plot'); refit(plot, drawHist);
+    const W = fitW(plot, 460), H = 330, x0 = 40, x1 = W - 40, y0 = 50, y1 = H - 46, bw = (x1 - x0) / 6, ax = nice(0, Math.max(...pct) * 1.08, 5), Yv = v => y1 - v / ax.hi * (y1 - y0);
     let g = '';
     for (let v = 0; v <= ax.hi + 1e-9; v += ax.step) g += `<line x1="${x0}" x2="${x1}" y1="${Yv(v)}" y2="${Yv(v)}" stroke="${css('--grid')}"/><text x="${x0 - 5}" y="${Yv(v) + 3.5}" font-size="10" text-anchor="end">${fmtT(v, ax.step)}</text><text x="${x1 + 5}" y="${Yv(v) + 3.5}" font-size="10">${fmtT(v, ax.step)}</text>`;
-    pct.forEach((p, k) => {
-      const x = x0 + k * bw, hot = EDG[k] >= thr, fade = sel != null && sel !== k ? ' opacity=".35"' : '';
-      g += `<rect class="bin" data-k="${k}" x="${x + bw * 0.12}" y="${Yv(p)}" width="${bw * 0.76}" height="${y1 - Yv(p)}" fill="${css(hot ? '--c2' : '--c1')}"${fade}/>`;
-      g += `<text x="${x + bw / 2}" y="${Yv(p) - 4}" font-size="10" text-anchor="middle">${p.toFixed(0)}</text>`;
-      g += `<text x="${x + bw / 2}" y="${y1 + 14}" font-size="10" text-anchor="middle">${LBL[k]}</text>`;
-    });
-    const xt = x0 + 5 * bw;
-    g += `<line x1="${xt}" x2="${xt}" y1="${y0}" y2="${y1}" stroke="${css('--axis')}" stroke-dasharray="3 3"/><text x="${xt + 4}" y="${y0 + 12}" font-size="10" style="fill:${css('--c2')}">Above ${thr}%: ${(pct.slice(5).reduce((a, b) => a + b, 0)).toFixed(0)}%</text>`;
-    g += `<text x="${xt - 4}" y="${y0 + 12}" font-size="10" text-anchor="end" style="fill:${css('--c1')}">Below: ${(pct.slice(0, 5).reduce((a, b) => a + b, 0)).toFixed(0)}%</text>`;
-    g += `<text x="${(x0 + x1) / 2}" y="${y1 + 30}" font-size="10" text-anchor="middle">Price change, %</text>`;
+    pct.forEach((p, k) => { const x = x0 + k * bw;
+      g += `<rect class="bin" data-k="${k}" x="${x + bw * .14}" y="${Yv(p)}" width="${bw * .72}" height="${y1 - Yv(p)}" fill="${css(BC[k])}"${sel != null && sel !== 'all' && sel !== k ? ' opacity=".35"' : ''}/><text x="${x + bw / 2}" y="${Yv(p) - 5}" font-size="10.5" text-anchor="middle" style="fill:${css('--ink')}">${p.toFixed(2)}</text>`;
+      g += `<text x="${x + bw / 2}" y="${y1 + 14}" font-size="10" text-anchor="middle">${BAND[k]}%</text><text x="${x + bw / 2}" y="${y1 + 27}" font-size="10" text-anchor="middle">${bins[k].length} 項</text>`; });
     g += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="${css('--frame')}" stroke-width=".8"/>`;
-    g += `<text x="${W / 2}" y="16" font-size="12.5" text-anchor="middle" style="fill:${css('--ink')}">PCE Components by Price Change, ${mlab(BM[BL])} ${BM[BL].slice(0, 4)}</text>`;
-    g += `<text x="${W / 2}" y="31" font-size="11" text-anchor="middle" style="fill:${css('--ink')}">% of ${tot} Components, ${hm === 'y12' ? '12-Mo. % Change' : '6-Mo. % Change, Annualized'}</text>`;
-    g += `<text x="${x0 - 30}" y="${H - 4}" font-size="10">Source:  Bureau of Economic Analysis</text>`;
-    hEl.querySelector('.plot').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Distribution of PCE component price changes">${g}</svg><div class="tip"></div>`;
-    hEl.querySelector('.tb').innerHTML = `<span class="seg" role="group" aria-label="Horizon">${[['y12', '12M'], ['a6', '6M ann.']].map(([k, l]) => `<button type="button" data-h="${k}" aria-pressed="${k === hm}">${l}</button>`).join('')}</span><span class="note">點長條看該區間的細項</span>`;
-    const svg = hEl.querySelector('svg'), tip = hEl.querySelector('.tip');
+    g += `<text x="${W / 2}" y="16" font-size="12.5" text-anchor="middle" style="fill:${css('--ink')}">PCE Components by Price Change, ${plab(BM[BL])}</text><text x="${W / 2}" y="31" font-size="11" text-anchor="middle" style="fill:${css('--ink')}">% of PCE Spending, by ${MS[bm].sub}</text><text x="10" y="${H - 4}" font-size="10">Source:  ${SRC}</text>`;
+    plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Distribution of PCE component price changes">${g}</svg><div class="tip"></div>`;
+    hEl.querySelector('.tb').innerHTML = mseg() + `<span class="seg"><button type="button" data-all="1" aria-pressed="${sel === 'all'}">全部 ${P.comps.length} 項</button></span><span class="note">點長條看該區間的細項</span>`;
+    const svg = plot.querySelector('svg'), tip = plot.querySelector('.tip');
     svg.querySelectorAll('rect.bin').forEach(r => {
-      r.addEventListener('mousemove', ev => {
-        const k = +r.dataset.k, b = bins[k].slice().sort((p, q) => q[col] - p[col]), rc = svg.getBoundingClientRect();
-        tip.innerHTML = `<b>${LBL[k]}%: ${b.length} 項</b><br>` + b.slice(0, 6).map(c => `${esc(c[0])} ${c[col].toFixed(2)}`).join('<br>') + (b.length > 6 ? `<br>… +${b.length - 6}` : '');
-        tip.style.display = 'block';
-        const px = ev.clientX - rc.left, tw = tip.offsetWidth;
-        tip.style.left = (px + 14 + tw > rc.width ? px - tw - 8 : px + 14) + 'px'; tip.style.top = '40px';
-      });
+      r.addEventListener('mousemove', ev => { const k = +r.dataset.k, b = bins[k].slice().sort((p, q) => q[3] - p[3]), rc = svg.getBoundingClientRect();
+        tip.innerHTML = `<b>${BAND[k]}%：${b.length} 項，占支出 ${pct[k].toFixed(2)}%</b><br>權重最大：<br>` + b.slice(0, 6).map(c => `${esc(c[0])} ${c[col].toFixed(2)}%`).join('<br>');
+        tip.style.display = 'block'; const px = ev.clientX - rc.left, tw = tip.offsetWidth; tip.style.left = Math.max(0, px + 14 + tw > rc.width ? px - tw - 8 : px + 14) + 'px'; tip.style.top = '40px'; });
       r.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
     });
     if (sel == null) { list.hidden = true; return; }
-    const b = bins[sel].slice().sort((p, q) => q[col] - p[col]);
+    const b = (sel === 'all' ? bins.flat() : bins[sel]).slice().sort((p, q) => q[col] - p[col]);
     list.hidden = false;
-    list.innerHTML = `<h3>${LBL[sel]}%（${hm === 'y12' ? '12 個月' : '6 個月年化'}）：${b.length} 項 · 點名稱在 Components 拆開</h3><ol>${b.map(c => `<li><button type="button" class="nm" data-n="${esc(c[0])}">${esc(c[0])}</button><span>${c[col].toFixed(2)}</span></li>`).join('')}</ol>`;
+    list.innerHTML = `<h3>${sel === 'all' ? '全部細項' : BAND[sel] + '%'}：${b.length} 項，${MS[bm].zh}（括號內為占 PCE 支出的權重）</h3><ol>${b.map(c => `<li><button type="button" class="nm" data-n="${esc(c[0])}">${esc(c[0])}</button><span>${c[col].toFixed(2)}%（${c[3].toFixed(2)}）</span></li>`).join('')}</ol>`;
   };
-  hEl.addEventListener('click', ev => {
-    const b = ev.target.closest('button[data-h]'); if (b) { hm = b.dataset.h; store.set('brdM', hm); drawHist(); return; }
-    const r = ev.target.closest('rect.bin'); if (r) { sel = sel === +r.dataset.k ? null : +r.dataset.k; drawHist(); }
+  for (const el of [tsEl, hEl]) el.addEventListener('click', ev => {
+    const b = ev.target.closest('button'), r = ev.target.closest('rect.bin');
+    if (b && b.dataset.h) { bm = b.dataset.h; store.set('brdM2', bm); drawTs(); drawHist(); }
+    else if (b && b.dataset.r) { br = b.dataset.r; store.set('brdR2', br); drawTs(); }
+    else if (b && b.dataset.all) { sel = sel === 'all' ? null : 'all'; drawHist(); }
+    else if (r) { sel = sel === +r.dataset.k ? null : +r.dataset.k; drawHist(); }
   });
   list.addEventListener('click', ev => { const b = ev.target.closest('button[data-n]'); if (b && IDX[b.dataset.n] != null) selectItem(IDX[b.dataset.n], 'compo'); });
-  drawHist();
+  drawTs(); drawHist();
   BREADTH_REDRAW = () => { drawTs(); drawHist(); };
 })();
 

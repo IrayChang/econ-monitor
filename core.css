@@ -3,6 +3,7 @@
   --brand:#3d566a; --chip:#ebe7df; --hl:#efebe3; --rd:#9c5b44; --bl:#4f6b85;
   --c1:#5e7b91; --c2:#b5715a; --c3:#7b9473; --c4:#8c7aa0;
   --axis:#5f5a53; --grid:#e8e4dc; --frame:#aaa49a; --shade:#ebe7df;
+  --b0:#48657d; --b1:#86a1b5; --b2:#bacbd7; --b3:#e0a68f; --b4:#c0704f; --b5:#82391f;
   --k0:#5e7b91; --k1:#b5715a; --k2:#7b9473; --k3:#8c7aa0; --k4:#c19d58; --k5:#5f938e; --k6:#ae7b8c; --k7:#9a9488; --k8:#8a6d58; --k9:#8eaac2; --kx:#d4cfc5; --tot:#2f2d2a;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -10,6 +11,7 @@
   --brand:#aec0ce; --chip:#302e2b; --hl:#2e2c29; --rd:#d49c86; --bl:#93acc2;
   --c1:#93acc2; --c2:#d49c86; --c3:#a6bb9c; --c4:#b7a5c9;
   --axis:#bdb7ab; --grid:#302e2b; --frame:#5a5650; --shade:#2e2c29;
+  --b0:#a9c4da; --b1:#6f8ea8; --b2:#44596d; --b3:#8a4f3a; --b4:#c57a5c; --b5:#f2b69d;
   --k0:#93acc2; --k1:#d49c86; --k2:#a6bb9c; --k3:#b7a5c9; --k4:#d8bd84; --k5:#8fbdb7; --k6:#cfa1b1; --k7:#b4aea2; --k8:#bf9e86; --k9:#b6cde0; --kx:#4a4743; --tot:#f2efe9;
 }}
 :root[data-theme="dark"]{
@@ -17,6 +19,7 @@
   --brand:#aec0ce; --chip:#302e2b; --hl:#2e2c29; --rd:#d49c86; --bl:#93acc2;
   --c1:#93acc2; --c2:#d49c86; --c3:#a6bb9c; --c4:#b7a5c9;
   --axis:#bdb7ab; --grid:#302e2b; --frame:#5a5650; --shade:#2e2c29;
+  --b0:#a9c4da; --b1:#6f8ea8; --b2:#44596d; --b3:#8a4f3a; --b4:#c57a5c; --b5:#f2b69d;
   --k0:#93acc2; --k1:#d49c86; --k2:#a6bb9c; --k3:#b7a5c9; --k4:#d8bd84; --k5:#8fbdb7; --k6:#cfa1b1; --k7:#b4aea2; --k8:#bf9e86; --k9:#b6cde0; --kx:#4a4743; --tot:#f2efe9;
 }
 *{box-sizing:border-box}
@@ -99,6 +102,7 @@ tr.prod td:first-child .nm{color:var(--muted);font-style:italic}
 .blist .nm:hover{color:var(--brand);text-decoration:underline}
 .blist .nm:focus-visible{outline:2px solid var(--brand)}
 #brdHist rect.bin{cursor:pointer}
+.how a{color:var(--brand)}
 .how{font-size:13px;color:var(--muted);margin:0 0 10px}
 .cmp{margin-top:34px;padding-top:18px;border-top:1px solid var(--rule)}
 .cmp h2{font-family:"Noto Serif TC","Songti TC",serif;font-weight:400;color:var(--brand);font-size:24px;margin:0 0 8px}
