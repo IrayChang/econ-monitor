@@ -12,6 +12,11 @@ addEventListener('hashchange', () => location.reload());
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const f1 = v => v == null || !isFinite(v) ? 'n.a.' : (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 const sg = v => v == null ? 'n.a.' : (v > 0 ? '+' : '') + v.toFixed(2);
+// Direction words. Every sentence that says up / down / above / below goes through these: both numbers are first rounded as the page
+// shows them, equal is its own case, and a missing number gives no word. pipeline/replay_text.py checks the results on past periods.
+const cmpShown = (v, p, d = 2) => v == null || p == null || !isFinite(v) || !isFinite(p) ? null : Math.sign(+v.toFixed(d) - +p.toFixed(d));
+const dirWord = (v, p, up, flat, down, d = 2) => { const c = cmpShown(v, p, d); return c == null ? '' : c > 0 ? up : c < 0 ? down : flat; };
+const pz = v => v == null || !isFinite(v) ? '無資料' : f1(v) + '%';   // a percentage inside a sentence
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const mlab = m => MON[+m.slice(5) - 1];
@@ -364,9 +369,40 @@ function mount(id) { document.getElementById('app').appendChild(document.getElem
 })();
 (function load() {
   const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
-  add(`data-${MOD}.js`).then(() => add(`mod-${MOD}.js`)).then(() => add('data-lead.js')).then(() => add('mod-lead.js')).then(() => { if (V2) layoutV2(); })
+  // held sentences are cut before layoutV2, which copies first sentences into the folded summaries, and again on every redraw
+  add('data-hold.js').catch(() => {}).then(() => add(`data-${MOD}.js`)).then(() => add(`mod-${MOD}.js`)).then(() => add('data-lead.js')).then(() => add('mod-lead.js'))
+    .then(() => { applyHolds(); if (V2) layoutV2(); if ((window.TEXT_HOLDS || []).some(h => h.page === DK)) { applyHolds(); new MutationObserver(() => applyHolds()).observe(document.getElementById('app'), { childList: true, subtree: true }); } })
     .catch(() => { document.getElementById('app').textContent = '資料載入失敗，請重新整理。'; });
 })();
+
+/* ---------- sentences held back by pipeline/check_text.py ---------- */
+// window.TEXT_HOLDS (data-hold.js, from data/holds.json) lists sentences that contradict their numbers. Each is cut from its
+// paragraph, and only it: matching is on the exact text without spaces, widened to the whole sentence (。 to 。).
+function applyHolds() {
+  const app = document.getElementById('app'), all = window.TEXT_HOLDS || [], done = new Set(JSON.parse(document.documentElement.dataset.held || '[]'));
+  all.forEach((h, i) => {
+    if (h.page !== DK) return;
+    const want = h.text.replace(/\s/g, ''); if (!want) return;
+    for (let n = 0; n < 20; n++) {
+      const has = e => e.textContent.replace(/\s/g, '').includes(want);
+      let el = has(app) ? app : null; if (!el) break;
+      for (let c; (c = [...el.children].find(x => !/^(SCRIPT|STYLE|TEMPLATE|svg)$/.test(x.tagName) && has(x)));) el = c;
+      const at = []; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) [...w.currentNode.data].reduce((o, ch) => { if (!/\s/.test(ch)) at.push([w.currentNode, o, ch]); return o + ch.length; }, 0);
+      const s = at.map(x => x[2]).join(''), p = s.indexOf(want); if (p < 0) break;
+      let a = p, b = p + want.length - 1;
+      const row = k => at[k][0].parentElement.closest('p,li,tr,td,a[class],div,h1,h2,h3,summary');   // never widen into the next row or paragraph
+      while (a > 0 && at[a - 1][2] !== '。' && row(a - 1) === row(a)) a--;
+      while (b < at.length - 1 && at[b][2] !== '。' && row(b + 1) === row(b)) b++;
+      const r = document.createRange(); r.setStart(at[a][0], at[a][1]); r.setEnd(at[b][0], at[b][1] + at[b][2].length); r.deleteContents();
+      if (!el.textContent.trim()) { if (el.id === 'hd') el.textContent = '標題文字核對中，請看下方表格'; else el.style.display = 'none'; }
+      done.add(i);
+    }
+  });
+  if (!done.size) return;
+  document.documentElement.dataset.held = JSON.stringify([...done]);
+  if (!document.getElementById('heldNote')) { const p = document.createElement('p'); p.id = 'heldNote'; p.className = 'note'; p.textContent = `本頁有 ${done.size} 句自動產生的文字未通過核對，已暫時隱藏；表格與圖不受影響。`; app.prepend(p); }
+}
 
 /* ---------- reading layout: key points and key charts first, every other section folded ---------- */
 // Each section becomes a <details> whose summary shows its title and the first sentence of its own text, so a folded page

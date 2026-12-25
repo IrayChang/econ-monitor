@@ -15,9 +15,11 @@ document.getElementById('dt').textContent = `Week ending ${fmtDate(wk)}`;
 document.getElementById('hd').textContent = `美國 ${wlab(wk)} 當週初領失業金 ${fk(ICSA[LW])} 千人，續領 ${(CCSA[LC] / 1000).toFixed(3)} 百萬人`;
 // lowest/highest since helper for the narrative
 const since = (a, t, low) => { for (let j = t - 1; j >= 0; j--) if (a[j] != null && (low ? a[j] <= a[t] : a[j] >= a[t])) return W[j]; return null; };
-const lowS = since(ICSA, LW, ICSA[LW] < ICSA[LW - 1]);
-document.getElementById('cp1').innerHTML = `<p>截至 ${fmtDate(wk)} 當週，初領失業金人數${ICSA[LW] < ICSA[LW - 1] ? '減少' : '增加'} ${fk(Math.abs(ICSA[LW] - ICSA[LW - 1]))} 千人至 ${fk(ICSA[LW])} 千人${lowS ? `，為 ${fmtDate(lowS)} 當週以來${ICSA[LW] < ICSA[LW - 1] ? '最低' : '最高'}` : ''}。4 週平均 ${fk(IC4[LW])} 千人（前週 ${fk(IC4[LW - 1])}），一年前為 ${fk(IC4[LW - 52])}。</p>
-<p>續領人數（晚一週公布）在 ${fmtDate(W[LC])} 當週為 ${fk(CCSA[LC])} 千人，${CCSA[LC] >= CCSA[LC - 1] ? '增加' : '減少'} ${fk(Math.abs(CCSA[LC] - CCSA[LC - 1]))} 千人；投保失業率 ${f1(IUR[LC])}%。續領偏高代表失業者找到工作的速度變慢，初領偏低代表裁員仍少。</p>`;
+// change against the week before, as shown (thousands): unchanged is its own case and carries no 以來最高／最低
+const moveK = (a, t) => { const c = cmpShown(a[t], a[t - 1], 0); return c == null ? `為 ${fk(a[t])} 千人` : c === 0 ? `與前週持平，為 ${fk(a[t])} 千人` : `${c > 0 ? '增加' : '減少'} ${fk(Math.abs(a[t] - a[t - 1]))} 千人至 ${fk(a[t])} 千人`; };
+const cI = cmpShown(ICSA[LW], ICSA[LW - 1], 0), lowS = cI ? since(ICSA, LW, cI < 0) : null;
+document.getElementById('cp1').innerHTML = `<p>截至 ${fmtDate(wk)} 當週，初領失業金人數${moveK(ICSA, LW)}${lowS ? `，為 ${fmtDate(lowS)} 當週以來${cI < 0 ? '最低' : '最高'}` : ''}。4 週平均 ${fk(IC4[LW])} 千人（前週 ${fk(IC4[LW - 1])}），一年前為 ${fk(IC4[LW - 52])}。</p>
+<p>續領人數（晚一週公布）在 ${fmtDate(W[LC])} 當週${moveK(CCSA, LC)}；投保失業率 ${f1(IUR[LC])}%。續領偏高代表失業者找到工作的速度變慢，初領偏低代表裁員仍少。</p>`;
 
 /* ---------- overview: weekly ---------- */
 (function weekly() {

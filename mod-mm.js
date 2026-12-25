@@ -22,17 +22,17 @@ const B3_S = bp(B3M, SA90), B1_S = bp(B1M, SOFR), CPF3_B = bp(CPF3, B3M), CPA2_N
 const LD = Math.max(lastI(SOFR), lastI(EFFR)), tS = lastOn(SOFR, LD);
 
 document.getElementById('dt').textContent = `Daily to ${fmtDate(DY[LD])}`;
-document.getElementById('hd').textContent = `SOFR ${f2(SOFR[tS])}%，${S_IORB[tS] > 0 ? '高於' : S_IORB[tS] < 0 ? '低於' : '等於'} IORB ${Math.abs(S_IORB[tS])} bp`;
+document.getElementById('hd').textContent = `SOFR ${f2(SOFR[tS])}%，${S_IORB[tS] > 0 ? '高於' : S_IORB[tS] < 0 ? '低於' : '等於'} IORB${S_IORB[tS] ? ` ${Math.abs(S_IORB[tS])} bp` : ''}`;
 
 // narrative: overnight, then term funding
 (function lede() {
   const avg = (a, t, n = 20) => { const x = a.slice(Math.max(0, t - n + 1), t + 1).filter(v => v != null); return x.length ? x.reduce((p, q) => p + q, 0) / x.length : null; };
   const se = avg(S_EFFR, tS);
   const lo = FFTL[lastOn(FFTL, LD)], hi = FFTU[lastOn(FFTU, LD)];
-  const hl = v => v == null ? 'n.a.' : `${v < 0 ? '低' : '高'} ${Math.abs(Math.round(v))} bp`;
+  const hl = v => v == null ? 'n.a.' : Math.round(v) === 0 ? '大致相同' : `${v < 0 ? '低' : '高'} ${Math.abs(Math.round(v))} bp`;
   const b3 = B3_S[lastOn(B3_S, LD)], view = b3 > 10 ? '市場預期短率上升' : b3 < -10 ? '市場預期短率下降' : '市場預期短率大致持平';
   const pos = SOFR[tS] > IORB[tS] ? '高於準備金利率' : SOFR[tS] < IORB[tS] ? '低於準備金利率' : '貼著準備金利率';
-  document.getElementById('mp1').innerHTML = `<p>隔夜：SOFR ${f2(SOFR[tS])}% ${pos}，仍在目標區間 ${f2(lo)}–${f2(hi)}% 內。SOFR 減 EFFR 近 20 日平均 ${sbp(se)} bp${se > 2 ? '，附買回比銀行間拆款緊' : se < -2 ? '，附買回資金比銀行間充裕' : '，兩個市場大致同步'}。</p>
+  document.getElementById('mp1').innerHTML = `<p>隔夜：SOFR ${f2(SOFR[tS])}% ${pos}，${SOFR[tS] > hi ? '高於' : SOFR[tS] < lo ? '低於' : '在'}目標區間 ${f2(lo)}–${f2(hi)}%${SOFR[tS] > hi || SOFR[tS] < lo ? '' : ' 內'}。SOFR 減 EFFR 近 20 日平均 ${sbp(se)} bp${se > 2 ? '，附買回比銀行間拆款緊' : se < -2 ? '，附買回資金比銀行間充裕' : '，兩個市場大致同步'}。</p>
 <p>期限：${view}，3 個月國庫券比過去 90 天 SOFR 平均${hl(b3)}（國庫券另受供需影響）。信用溢價：AA 金融本票比國庫券${hl(CPF3_B[lastOn(CPF3_B, LD)])}，A2/P2 比 AA 非金融本票${hl(CPA2_N[lastOn(CPA2_N, LD)])}。</p>`;
 })();
 

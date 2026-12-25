@@ -69,7 +69,7 @@ document.getElementById('hd').textContent = `銀行準備金 ${tn(RES[LW])} 兆�
 
 // narrative: balance sheet, liabilities, rates ($ bn shown as 億美元: 1 bn = 10 億)
 (function lede() {
-  const y = v => v == null ? 'n.a.' : `${fb(Math.abs(v) * 10)} 億美元`, ud = v => v < 0 ? '減少' : '增加';
+  const y = v => v == null ? 'n.a.' : `${fb(Math.abs(v) * 10)} 億美元`, mv = v => v == null ? '變動無資料' : Math.round(v * 10) === 0 ? '持平' : `${v < 0 ? '減少' : '增加'} ${y(v)}`;
   const q13 = chg(UST, 13)[LW] / 3, b13 = chg(BILLS, 13)[LW] / 3, m13 = chg(MBS, 13)[LW] / 3, a13 = chg(WALCL, 13)[LW] / 3;
   const tE = lastOn(EFFR, LD), tR = lastOn(RRP, LD), tF = lastOn(SRF, LD), s20 = S_IORB.slice(tS - 19, tS + 1).filter(v => v != null), a20 = Math.round(s20.reduce((a, b) => a + b, 0) / s20.length);
   // reserves move with the other side of the balance sheet: assets add, TGA, reverse repo (incl. foreign official) and currency drain
@@ -89,8 +89,8 @@ document.getElementById('hd').textContent = `銀行準備金 ${tn(RES[LW])} 兆�
   const bal = xb == null ? '' : b13 > 0 && Math.abs(xb) < 5 ? `國庫券增加大致等於 MBS 到期金額，屬於 MBS 到期資金轉投資國庫券，資產負債表規模大致持平；沒有額外的準備金管理購買（RMP）`
     : b13 > 0 && xb >= 5 ? `國庫券增加超過 MBS 到期金額，每月多出約 ${y(xb)}，即 MBS 再投資以外的購買（如準備金管理購買 RMP），資產負債表隨準備金需求擴張`
     : a13 < -5 ? '資產負債表仍在縮減' : '';
-  document.getElementById('lp1').innerHTML = `<p>截至 ${fmtDate(WK[LW])}，銀行準備金 ${tn(RES[LW])} 兆美元，較前週${ud(r1.dRes)} ${y(r1.dRes)}（${brk(r1)}）${why(r1)}。過去 4 週${ud(r4.dRes)} ${y(r4.dRes)}（${brk(r4)}）${why(r4)}。財政部 TGA 為 ${tn(TGAW[LW])} 兆；繳稅日與公債交割日 TGA 上升會把資金從銀行體系抽走，單週數百億美元的準備金波動多半由此而來。ON RRP（不含外國官方）只剩 ${y(RRP[tR])}（${fmtDate(DY[tR])}），先前的閒置資金緩衝已幾乎用完，TGA 的波動現在直接反映在準備金上。${debtLimit(y)}</p>
-<p>資產端：聯準會總資產 ${tn(WALCL[LW])} 兆美元，過去 13 週平均每月${ud(a13)} ${y(a13)}；公債 ${tn(UST[LW])} 兆（其中國庫券 ${fb(BILLS[LW] * 10)} 億美元，每月${ud(b13)} ${y(b13)}）、MBS ${tn(MBS[LW])} 兆（每月${ud(m13)} ${y(m13)}）。${bal}${bal ? '。' : ''}</p>
+  document.getElementById('lp1').innerHTML = `<p>截至 ${fmtDate(WK[LW])}，銀行準備金 ${tn(RES[LW])} 兆美元，較前週${mv(r1.dRes)}（${brk(r1)}）${why(r1)}。過去 4 週${mv(r4.dRes)}（${brk(r4)}）${why(r4)}。財政部 TGA 為 ${tn(TGAW[LW])} 兆；繳稅日與公債交割日 TGA 上升會把資金從銀行體系抽走，單週數百億美元的準備金波動多半由此而來。ON RRP（不含外國官方）只剩 ${y(RRP[tR])}（${fmtDate(DY[tR])}），先前的閒置資金緩衝已幾乎用完，TGA 的波動現在直接反映在準備金上。${debtLimit(y)}</p>
+<p>資產端：聯準會總資產 ${tn(WALCL[LW])} 兆美元，過去 13 週平均每月${mv(a13)}；公債 ${tn(UST[LW])} 兆（其中國庫券 ${fb(BILLS[LW] * 10)} 億美元，每月${mv(b13)}）、MBS ${tn(MBS[LW])} 兆（每月${mv(m13)}）。${bal}${bal ? '。' : ''}</p>
 <p>附買回壓力：${fmtDate(DY[tS])} SOFR 減 IORB 為 ${sbp(sp)} bp，近 20 個交易日平均 ${sbp(a20)} bp${a20 > 2 ? '，附買回市場資金偏緊' : a20 < -2 ? '，附買回市場資金寬鬆' : '，資金大致充足但已不寬鬆'}。SRP ${SRF[tF] >= 0.05 ? `${fmtDate(DY[tF])} 使用 ${y(SRF[tF])}` : `${fmtDate(DY[tF])} 未被使用`}。各隔夜利率與目標區間見 <a href="#money">Money markets</a>，政策利率見 <a href="#policy">Policy</a>。</p>` + ample();
 })();
 

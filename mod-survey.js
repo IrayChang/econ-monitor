@@ -20,8 +20,9 @@ const INV = new Set(['Prices', "Customers' Inventories"]);
 const iv = (sec, c) => IS(`${sec}:${c}`);
 const sgn = v => v == null ? '' : (v > 0 ? '+' : '') + v.toFixed(2);
 const avgN = (a, t, n) => { const xs = a.slice(Math.max(0, t - n + 1), t + 1).filter(v => v != null); return xs.length === n ? xs.reduce((p, c) => p + c, 0) / n : null; };
-const state50 = (v, c) => v == null ? '' : c === 'Prices' ? (v > 50 ? '上漲' : '下跌') : c === 'Supplier Deliveries' ? (v > 50 ? '變慢' : '變快') : c.includes('Inventor') && c !== 'Inventory Sentiment' ? (v > 50 ? '增加' : '減少') : (v > 50 ? '擴張' : '收縮');
-const tone = (v, c) => v == null ? '' : ((v > 50) !== INV.has(c)) ? 'var(--c3)' : 'var(--c2)';
+const state50 = (v, c) => v == null ? '' : cmpShown(v, 50) === 0 ? '不變' : c === 'Prices' ? (v > 50 ? '上漲' : '下跌') : c === 'Supplier Deliveries' ? (v > 50 ? '變慢' : '變快') : c.includes('Inventor') && c !== 'Inventory Sentiment' ? (v > 50 ? '增加' : '減少') : (v > 50 ? '擴張' : '收縮');
+const vsCons = (v, c) => { const w = dirWord(v, c, '高於', '符合', '低於'); return w && `，${w}市場預期的 ${f1(c)}`; };
+const tone = (v, c) => v == null || cmpShown(v, 50) === 0 ? '' : ((v > 50) !== INV.has(c)) ? 'var(--c3)' : 'var(--c2)';
 const RANGES = { '1Y': 12, '2Y': 24, '3Y': 36, '5Y': 60, Max: 0 };
 // diffusion indexes are shaded by distance from 50, as in the components heatmap (12 points = full colour);
 // changes are shaded against the index's own month-to-month history
@@ -35,11 +36,11 @@ if (DK === 'ism') {
   const L_ = Math.max(lastIdx(mH), lastIdx(sH)), lm = AX[L_];
   document.getElementById('dt').textContent = ISM.meta.pub ? `Mfg ${fmtDate(ISM.meta.pub.m)} · Services ${fmtDate(ISM.meta.pub.s)}` : `Data through ${plab(lm)}`;
   document.getElementById('hd').textContent = `美國 ${+lm.slice(5)} 月 ISM 製造業 PMI ${f1(mH[L_])}，服務業 ${f1(sH[L_])}`;
-  const surp = (a, c) => a[L_] != null && c[L_] != null ? `${a[L_] >= c[L_] ? '高於' : '低於'}市場預期的 ${f1(c[L_])}` : '';
+  const surp = (a, c) => vsCons(a[L_], c[L_]);
   const comps = sec => COMP[sec].slice(1).map(c => [c, iv(sec, c)]).filter(([, a]) => a[L_] != null);
   const big = sec => comps(sec).map(([c, a]) => [c, a[L_] - a[L_ - 1]]).filter(x => !isNaN(x[1])).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2);
-  document.getElementById('sp1').innerHTML = `<p>${mzh(lm)} ISM 製造業 PMI 為 ${f1(mH[L_])}（前月 ${f1(mH[L_ - 1])}），${surp(mH, mC)}，連續${(() => { let k = 0; for (let t = L_; t >= 0 && mH[t] != null && (mH[t] > 50) === (mH[L_] > 50); t--) k++; return ` ${k} 個月${mH[L_] > 50 ? '擴張' : '收縮'}`; })()}。分項中變動最大的是${big('m').map(([c, d]) => `${ZH[c]}（${sgn(d)}）`).join('、')}；物價指數 ${f1(iv('m', 'Prices')[L_])}。</p>
-<p>服務業 PMI 為 ${f1(sH[L_])}（前月 ${f1(sH[L_ - 1])}），${surp(sH, sC)}。分項中變動最大的是${big('s').map(([c, d]) => `${ZH[c]}（${sgn(d)}）`).join('、')}；就業指數 ${f1(iv('s', 'Employment')[L_])}，物價指數 ${f1(iv('s', 'Prices')[L_])}。新訂單減存貨（製造業）為 ${sgn(iv('m', 'New Orders')[L_] - iv('m', 'Inventories')[L_])}，常被視為未來生產的領先訊號。</p>`;
+  document.getElementById('sp1').innerHTML = `<p>${mzh(lm)} ISM 製造業 PMI 為 ${f1(mH[L_])}（前月 ${f1(mH[L_ - 1])}）${surp(mH, mC)}，${(() => { const s = cmpShown(mH[L_], 50); if (!s) return '在 50 的榮枯分界上'; let k = 0; for (let t = L_; t >= 0 && cmpShown(mH[t], 50) === s; t--) k++; return `連續 ${k} 個月${s > 0 ? '擴張' : '收縮'}`; })()}。分項中變動最大的是${big('m').map(([c, d]) => `${ZH[c]}（${sgn(d)}）`).join('、')}；物價指數 ${f1(iv('m', 'Prices')[L_])}。</p>
+<p>服務業 PMI 為 ${f1(sH[L_])}（前月 ${f1(sH[L_ - 1])}）${surp(sH, sC)}。分項中變動最大的是${big('s').map(([c, d]) => `${ZH[c]}（${sgn(d)}）`).join('、')}；就業指數 ${f1(iv('s', 'Employment')[L_])}，物價指數 ${f1(iv('s', 'Prices')[L_])}。新訂單減存貨（製造業）為 ${sgn(iv('m', 'New Orders')[L_] - iv('m', 'Inventories')[L_])}，常被視為未來生產的領先訊號。</p>`;
 
   // overview tables
   const ovRows = sec => {
@@ -116,7 +117,7 @@ if (DK === 'ism') {
   document.getElementById('sheatSec').hidden = true;
   const gap = s => fl(s)[Lf] - fi(s)[Lz];
   const finTxt = s => `終值 ${f1(fi(s)[Lz])}，初值 ${f1(fl(s)[Lf])}，前月 ${f1(fi(s)[Lz - 1])}`;
-  document.getElementById('sp1').innerHTML = (isFinal ? `<p>${mzh(lm)} S&P Global 美國綜合 PMI ${finTxt('cmp')}（較前月 ${sgn(fi('cmp')[Lz] - fi('cmp')[Lz - 1])}）。製造業${finTxt('mfg')}；服務業${finTxt('svc')}。</p>` : `<p>${mzh(lm)} S&P Global 美國綜合 PMI 初值為 ${f1(fl('cmp')[Lf])}，前月終值 ${f1(fi('cmp')[Lz])}（${sgn(gap('cmp'))}）。製造業初值 ${f1(fl('mfg')[Lf])}，${fl('mfg')[Lf] >= flc('mfg')[Lf] ? '高於' : '低於'}預期的 ${f1(flc('mfg')[Lf])}；服務業初值 ${f1(fl('svc')[Lf])}，${fl('svc')[Lf] >= flc('svc')[Lf] ? '高於' : '低於'}預期的 ${f1(flc('svc')[Lf])}。</p>`) + `
+  document.getElementById('sp1').innerHTML = (isFinal ? `<p>${mzh(lm)} S&P Global 美國綜合 PMI ${finTxt('cmp')}（較前月 ${sgn(fi('cmp')[Lz] - fi('cmp')[Lz - 1])}）。製造業${finTxt('mfg')}；服務業${finTxt('svc')}。</p>` : `<p>${mzh(lm)} S&P Global 美國綜合 PMI 初值為 ${f1(fl('cmp')[Lf])}，前月終值 ${f1(fi('cmp')[Lz])}（${sgn(gap('cmp'))}）。製造業初值 ${f1(fl('mfg')[Lf])}${vsCons(fl('mfg')[Lf], flc('mfg')[Lf])}；服務業初值 ${f1(fl('svc')[Lf])}${vsCons(fl('svc')[Lf], flc('svc')[Lf])}。</p>`) + `
 <p>與 ISM 比較：${mzh(AX[Lz])} ISM 製造業 ${f1(ism.mfg[Lz])}、S&P 製造業 ${f1(fi('mfg')[Lz])}；ISM 服務業 ${f1(ism.svc[Lz])}、S&P 服務業 ${f1(fi('svc')[Lz])}。兩者樣本與問法不同，方向一致時訊號較可靠。</p>`;
   const CAT = [];
   for (const [s, n] of SEC) CAT.push({ k: `sp:${s}`, n: `S&P ${n} PMI, final`, v: fi(s), grp: 'S&P Global, final' }, { k: `spf:${s}`, n: `S&P ${n} PMI, flash`, v: fl(s), grp: 'S&P Global, flash' }, { k: `spc:${s}`, n: `S&P ${n} PMI, flash consensus`, v: flc(s), grp: 'Consensus' });

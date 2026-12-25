@@ -239,8 +239,8 @@ document.addEventListener('mousedown', ev => { for (const k in CH) if (!CH[k].el
 const lm = M[L], A = K.top, C = K.core;
 const mA = MM(A)[L], mC = MM(C)[L], yA = Y(A)[L], yC = Y(C)[L];
 const HD = document.getElementById('hd');
-const verb = (v, p) => f1(v) === f1(p) ? '持平於' : v > p ? '加速至' : '放緩至';   // compared as displayed
-const chg = v => v == null ? '資料缺' : Math.abs(v) < 0.05 ? '持平' : (v > 0 ? '上漲 ' : '下跌 ') + f1(Math.abs(v)) + '%';
+const verb = (v, p) => dirWord(v, p, '加速至', '持平於', '放緩至') || '為';   // compared as displayed
+const chg = v => v == null ? '無資料' : cmpShown(v, 0) === 0 ? '持平' : (v > 0 ? '上漲 ' : '下跌 ') + f1(Math.abs(v)) + '%';
 const E = K.energy, F = K.food, SV = K.svc, GD = K.goods, SH = K.ex;
 // PPI items BEA uses in place of CPI when it builds PCE prices (the reason markets read PPI); portfolio management follows stock prices
 const PPI_SVC = 'Final demand services less trade, transportation, and warehousing';
@@ -248,7 +248,7 @@ const PCE_IN = [['Portfolio management', '資產管理費'], ['Airline passenger
   ['Hospital inpatient care', '醫院住院'], ['Health and medical insurance', '健康保險']].filter(([n]) => IDX[n] != null);
 document.getElementById('dt').textContent = D.pub ? fmtDate(D.pub) : `Data through ${mlab(lm)} ${lm.slice(0, 4)}`;
 if (KIND === 'price') HD.textContent =
-  `美國 ${+lm.slice(5)} 月 ${K.tab} ${mA >= 0 ? '上漲' : '下跌'} ${f1(Math.abs(mA))}%，${MM(E)[L] > 1 ? '能源推升總體，' : MM(E)[L] < -1 ? '能源拉低總體，' : ''}${verb(mC, MM(C)[L - 1]) === '持平於' ? `核心連續兩個月${chg(mC)}` : `核心月增${verb(mC, MM(C)[L - 1])} ${f1(mC)}%`}`;
+  `美國 ${+lm.slice(5)} 月 ${K.tab} ${mA == null ? '月增無資料' : chg(mA)}，${MM(E)[L] > 1 ? '能源推升總體，' : MM(E)[L] < -1 ? '能源拉低總體，' : ''}${verb(mC, MM(C)[L - 1]) === '持平於' ? `核心連續兩個月${chg(mC)}` : `核心月增${mC == null ? '無資料' : `${verb(mC, MM(C)[L - 1])} ${f1(mC)}%`}`}`;
 document.getElementById('note').textContent = KIND !== 'price' ? `${K.srcNote}${K.wNote}${KIND === 'nfp' ? '堆疊圖的貢獻是各產業就業人數的變動（千人），加總等於上層的變動；' : '堆疊圖的貢獻加總等於上層的變動；'}細項加總與上層的差額列為 Other / residual。` : `${K.srcNote}月變動與年化為季節調整後數字${D.nsa.some((x, i) => x !== D.sa[i]) ? '（無季調序列的項目改用未季調，標示 NSA），年增與年度平均變動為未季調數字' : ''}。${K.wNote}堆疊圖的貢獻＝細項變動 × 細項權重 ÷ 上層權重；細項加總與上層的差額列為 Other / residual。`;
 document.getElementById('nItems').textContent = IT.length;
 const since = (arr, v) => { for (let i = L - 1; i >= 0; i--) if (arr[i] != null && arr[i] >= v) return M[i]; return null; };
@@ -311,7 +311,7 @@ function pace(a3, a6, y, tr) {
 // open the gap; one on the other side narrows it (observation 0044: food at 0.75% was named as a source of a headline above core).
 function gapSrc(yA, yC) {
   if (yA == null || yC == null) return '';
-  if (Math.abs(yA - yC) < 0.005) return '，總體與核心相同。';
+  if (cmpShown(yA, yC) === 0) return '，總體與核心相同。';
   const up = yA > yC, cs = [['能源', E], ['食品', F]].concat(DK === 'ppi' ? [['貿易服務', SH]] : []);
   const on = cs.map(([zh, k]) => [zh, Y(k)[L]]).filter(([, v]) => v != null && (up ? v > yC : v < yC));
   const nm = on.map(([zh, v]) => `${zh}（${yz(v)}）`), list = nm.length > 1 ? nm.slice(0, -1).join('、') + '與' + nm[nm.length - 1] : nm[0];
@@ -319,14 +319,14 @@ function gapSrc(yA, yC) {
   return up ? `，總體高於核心，差距來自年增高於核心的${list}。` : `，總體低於核心，年增低於核心的${list}壓低了總體。`;
 }
 if (KIND === 'price') document.getElementById('p1').innerHTML = `
-<p>美國 ${mzh(lm)}${K.zh}季調後${chg(mA)}，前月為 ${f1(MM(A)[L - 1])}%，再前月為 ${f1(MM(A)[L - 2])}%。${yA == null ? `年增率無法計算${yGap}，前月為 ${f1(Y(A)[L - 1])}%` : Y(A)[L - 1] == null ? `年增率為 ${f1(yA)}%（前月年增率無法計算，因${mzh(M[L - 13])}無官方指數）` : `年增率由 ${f1(Y(A)[L - 1])}% ${yA > Y(A)[L - 1] ? '升至' : yA < Y(A)[L - 1] ? '降至' : '持平於'} ${f1(yA)}%`}${K.ref ? '，聯準會目標為 2%' : ''}。${K.coreZh}${chg(mC)}，${yz(yC)}；核心 3 個月年化 ${f1(ann(IDX[C], 3))}%、6 個月年化 ${f1(ann(IDX[C], 6))}%（前月 6 個月年化 ${f1(val(IDX[C], 'ann6').v[L - 1])}%）${yC == null ? '。' : pace(ann(IDX[C], 3), ann(IDX[C], 6), yC, trendY(yC, Y(C)[L - 12]))}${trendY(yC, Y(C)[L - 12]) ? `；核心年增率在過去一年大致${trendY(yC, Y(C)[L - 12])}` : ''}${gapSrc(yA, yC)}</p>
+<p>美國 ${mzh(lm)}${K.zh}季調後${chg(mA)}，前月 ${pz(MM(A)[L - 1])}，再前月 ${pz(MM(A)[L - 2])}。${yA == null ? `年增率無法計算${yGap}，前月 ${pz(Y(A)[L - 1])}` : Y(A)[L - 1] == null ? `年增率為 ${f1(yA)}%（前月年增率無法計算，因${mzh(M[L - 13])}無官方指數）` : `年增率由 ${f1(Y(A)[L - 1])}% ${dirWord(yA, Y(A)[L - 1], '升至', '持平於', '降至')} ${f1(yA)}%`}${K.ref ? '，聯準會目標為 2%' : ''}。${K.coreZh}${chg(mC)}，${yz(yC)}；核心 3 個月年化 ${pz(ann(IDX[C], 3))}、6 個月年化 ${pz(ann(IDX[C], 6))}（前月 6 個月年化 ${pz(val(IDX[C], 'ann6').v[L - 1])}）${yC == null ? '。' : pace(ann(IDX[C], 3), ann(IDX[C], 6), yC, trendY(yC, Y(C)[L - 12]))}${trendY(yC, Y(C)[L - 12]) ? `；核心年增率在過去一年大致${trendY(yC, Y(C)[L - 12])}` : ''}${gapSrc(yA, yC)}</p>
 <p>能源價格${chg(MM(E)[L])}，${yz(Y(E)[L])}。食品價格${chg(MM(F)[L])}，${yz(Y(F)[L])}。</p>`;
 const pm = v => v == null ? 'n.a.' : Math.abs(v) < 0.005 ? '0.00%' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '%';
 if (DK === 'ppi') document.getElementById('p2').innerHTML = `
 <p>進入核心 PCE 的分項（BEA 計算 PCE 時這幾項用 PPI，不用 CPI），月增率（括號內為前月）：${PCE_IN.map(([n, z]) => `${z}${val(IDX[n], 'mom').nsa ? '（未季調）' : ''} ${pm(MM(n)[L])}（${pm(MM(n)[L - 1])}）`).join('、')}。${PCE_IN.some(([n]) => n === 'Portfolio management') ? '資產管理費隨股價變動，不代表一般物價，估算核心 PCE 時通常另外看待。' : ''}</p>
 <p>商品（排除食品與能源）月增 ${pm(MM(GD)[L])}，${yz(Y(GD)[L])}，是關稅與原物料成本最先反映的地方；服務（排除貿易、運輸與倉儲）月增 ${pm(MM(PPI_SVC)[L])}，${yz(Y(PPI_SVC)[L])}。${K.exZh}${chg(MM(SH)[L])}，這項是批發與零售的毛利，每月波動大、常在下個月反轉，單月不宜解讀。</p>`;
 else if (KIND === 'price') document.getElementById('p2').innerHTML = `
-<p>核心項目中，${nm(IDX[SV])}月增 ${f1(MM(SV)[L])}%，${yz(Y(SV)[L])}；其中${K.exZh}${chg(MM(SH)[L])}，${yz(Y(SH)[L])}${trendY(Y(SH)[L], Y(SH)[L - 12]) ? `，過去一年${trendY(Y(SH)[L], Y(SH)[L - 12])}` : ''}。${nm(IDX[GD])}月增 ${sg(MM(GD)[L])}%，${yz(Y(GD)[L])}。</p>`;
+<p>核心項目中，${nm(IDX[SV])}月增 ${pz(MM(SV)[L])}，${yz(Y(SV)[L])}；其中${K.exZh}${chg(MM(SH)[L])}，${yz(Y(SH)[L])}${trendY(Y(SH)[L], Y(SH)[L - 12]) ? `，過去一年${trendY(Y(SH)[L], Y(SH)[L - 12])}` : ''}。${nm(IDX[GD])}月增 ${MM(GD)[L] == null ? '無資料' : sg(MM(GD)[L]) + '%'}，${yz(Y(GD)[L])}。</p>`;
 
 /* ---------- key points (CPI and PCE): pace, where this month's core came from, and the month's outliers ---------- */
 if ((DK === 'cpi' || DK === 'pce') && document.getElementById('kp')) (function keyPoints() {
@@ -334,7 +334,7 @@ if ((DK === 'cpi' || DK === 'pce') && document.getElementById('kp')) (function k
   // 1. pace: the 3-month annualized rate against the 6-month one; the 12-month rate when a year-ago index exists
   // said as a comparison of the two windows, so it cannot read as a contradiction of the headline's month-on-month verb
   const d36 = a3 != null && a6 != null ? a3 - a6 : null, way = d36 == null ? '' : d36 > 0.3 ? '，近 3 個月的速度快於近半年' : d36 < -0.3 ? '，近 3 個月的速度慢於近半年' : '，近 3 個月與近半年的速度相近';
-  const p1 = `核心 ${K.tab} ${mzh(lm)}月增 <b>${f1(mC)}%</b>，3 個月年化 <b>${f1(a3)}%</b>、6 個月年化 ${f1(a6)}%${way}` +
+  const p1 = `核心 ${K.tab} ${mzh(lm)}月增 <b>${pz(mC)}</b>，3 個月年化 <b>${pz(a3)}</b>、6 個月年化 ${pz(a6)}${way}` +
     (yC == null ? `（年增率無法計算：${mzh(M[L - 12])}沒有官方指數）。` : `；年增 ${f1(yC)}%，聯準會目標 2%。`);
   // 2. sources: each block's contribution to core m/m = its m/m x its weight / core's weight (weights are relative importance in all items)
   const parts = [[SH, '住房'], [K.sc, '核心服務（不含住房）'], [GD, '核心商品']].filter(([n]) => IDX[n] != null && w(IDX[n]) != null && MM(n)[L] != null)
@@ -358,7 +358,7 @@ if ((DK === 'cpi' || DK === 'pce') && document.getElementById('kp')) (function k
 
 /* ---------- non-price narratives ---------- */
 const zhn = i => IT[i].zh || nm(i);
-const chgS = v => v == null ? '資料缺' : Math.abs(v) < 0.05 ? '持平' : (v > 0 ? '增加 ' : '減少 ') + f1(Math.abs(v)) + '%';
+const chgS = v => v == null ? '無資料' : cmpShown(v, 0) === 0 ? '持平' : (v > 0 ? '增加 ' : '減少 ') + f1(Math.abs(v)) + '%';
 const sgk = v => v == null ? 'n.a.' : (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)).toLocaleString('en-US') + 'k';
 // biggest movers among a set of items for a measure, by contribution
 function movers(ids, m, n = 3) { const xs = ids.map(i => [i, val(i, m).v[L]]).filter(x => x[1] != null); xs.sort((a, b) => b[1] - a[1]); return { up: xs.slice(0, n), dn: xs.slice(-2).reverse().filter(x => x[1] < 0) }; }
@@ -368,7 +368,7 @@ if (KIND === 'retail') {
   const mv = cats.map(i => [i, dc(i)]).sort((a, b) => b[1] - a[1]);
   HD.textContent = `美國 ${+lm.slice(5)} 月零售銷售${chgS(mA)}，控制組${chgS(mC)}`;
   document.getElementById('p1').innerHTML = `<p>美國 ${mzh(lm)}零售與餐飲銷售季調後${chgS(mA)}，前月為 ${f1(MM(A)[L - 1])}%，年增 ${f1(yA)}%。扣除汽車後${chgS(MM('Total ex motor vehicles and parts')[L])}，再扣除加油站後${chgS(MM('Total ex autos and gasoline')[L])}。進入 GDP 消費估算的控制組${chgS(mC)}，3 個月年化 ${f1(ann(IDX[C], 3))}%，年增 ${f1(yC)}%。</p>
-<p>本月拉動最多的是${mv.slice(0, 3).map(([i, v]) => `${zhn(i)}（${v >= 0 ? '+' : ''}${v.toFixed(2)} 個百分點）`).join('、')}；拖累最多的是${mv.slice(-2).reverse().map(([i, v]) => `${zhn(i)}（${v.toFixed(2)}）`).join('、')}。這些是名目金額，物價上漲也會推高銷售。</p>`;
+<p>本月拉動最多的是${mv.slice(0, 3).map(([i, v]) => `${zhn(i)}（${v >= 0 ? '+' : ''}${v.toFixed(2)} 個百分點）`).join('、')}${mv.at(-1)[1] < 0 ? `；拖累最多的是${mv.slice(-2).reverse().filter(x => x[1] < 0).map(([i, v]) => `${zhn(i)}（${v.toFixed(2)}）`).join('、')}` : ''}。這些是名目金額，物價上漲也會推高銷售。</p>`;
   document.getElementById('p2').innerHTML = `<p>電商（非店面零售）年增 ${f1(Y('Nonstore retailers (e-commerce)')[L])}%，餐飲年增 ${f1(Y('Food services and drinking places')[L])}%；汽車經銷商年增 ${f1(Y('Motor vehicle and parts dealers')[L])}%，加油站年增 ${f1(Y('Gasoline stations')[L])}%（主要反映油價）。</p>`;
   document.getElementById('ovHow').textContent = `動能＝3 個月年化相對年增：高出 1 個百分點以上為加速（綠），低 1 以上為放緩（紅）。點列可在 Components 拆開該項目。`;
   // ---------- what to watch: noise, revisions, prices, the GDP quarter ----------
@@ -420,9 +420,9 @@ if (KIND === 'nfp') {
   const dk = i => val(i, 'dk').v, dk3 = i => val(i, 'dk3').v, a12 = i => { const v = D.sa[i]; return v[L] != null && v[L - 12] != null ? (v[L] - v[L - 12]) / 12 : null; };
   const lv = n => D.sa[IDX[n]], U = 'Unemployment rate', AH = 'Average hourly earnings, all employees';
   const sect = IT.map((it, i) => i).filter(i => !IT[i].x && (IT[i].d === 3 || IT[i].n === 'Government'));
-  const mv = movers(sect, 'dk');
-  HD.textContent = `美國 ${+lm.slice(5)} 月非農就業${dk(IDX[A])[L] >= 0 ? '增加' : '減少'} ${fk(Math.abs(dk(IDX[A])[L]))}k，失業率 ${lv(U)[L].toFixed(2)}%`;
-  document.getElementById('p1').innerHTML = `<p>美國 ${mzh(lm)}非農就業${dk(IDX[A])[L] >= 0 ? '增加' : '減少'} ${fk(Math.abs(dk(IDX[A])[L]))} 千人，前月 ${sgk(dk(IDX[A])[L - 1])}，3 個月平均 ${sgk(dk3(IDX[A])[L])}，過去 12 個月平均 ${sgk(a12(IDX[A]))}${D.prelim ? `（${D.prelim.map(mzh).join('、')}為初值）` : ''}。民間部門 ${sgk(dk(IDX[C])[L])}，政府 ${sgk(dk(IDX['Government'])[L])}。</p>
+  const mv = movers(sect, 'dk'), jobs = u => { const v = dk(IDX[A])[L]; return dirWord(v, 0, '增加', '持平', '減少', 0) + (Math.round(v) ? ` ${fk(Math.abs(v))}${u}` : ''); };
+  HD.textContent = `美國 ${+lm.slice(5)} 月非農就業${jobs('k')}，失業率 ${lv(U)[L].toFixed(2)}%`;
+  document.getElementById('p1').innerHTML = `<p>美國 ${mzh(lm)}非農就業${jobs(' 千人')}，前月 ${sgk(dk(IDX[A])[L - 1])}，3 個月平均 ${sgk(dk3(IDX[A])[L])}，過去 12 個月平均 ${sgk(a12(IDX[A]))}${D.prelim ? `（${D.prelim.map(mzh).join('、')}為初值）` : ''}。民間部門 ${sgk(dk(IDX[C])[L])}，政府 ${sgk(dk(IDX['Government'])[L])}。</p>
 <p>產業別中增加最多的是${mv.up.map(([i, v]) => `${zhn(i)}（${sgk(v)}）`).join('、')}${mv.dn.length ? `；減少最多的是${mv.dn.map(([i, v]) => `${zhn(i)}（${sgk(v)}）`).join('、')}` : ''}。</p>`;
   document.getElementById('p2').innerHTML = `<p>家計調查方面，失業率 ${lv(U)[L].toFixed(2)}%（前月 ${lv(U)[L - 1].toFixed(2)}%，${lv(U)[L - 12] != null ? `一年前 ${lv(U)[L - 12].toFixed(2)}%` : '一年前無資料'}），25–54 歲就業人口比 ${lv('Employment-population ratio, 25-54 yrs')[L].toFixed(2)}%，勞參率 ${lv('Labor force participation rate')[L].toFixed(2)}%。平均時薪年增 ${f1(Y(AH)[L])}%，月增 ${f1(MM(AH)[L])}%。</p>`;
   document.getElementById('ovHow').textContent = `動能＝近 3 個月平均新增就業相對 12 個月平均：高出四分之一以上為加速（綠），低四分之一以上為放緩（紅）。點列可在 Components 拆開該產業。`;

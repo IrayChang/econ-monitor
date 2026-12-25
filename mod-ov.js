@@ -363,8 +363,8 @@ function relFacts(src){
   if(src==='nfp'){ const t=last(NFPD); return [`非農就業 ${sg(NFPD[t],0)}k（前月 ${sg(NFPD[t-1],0)}k）`, `失業率 ${pct(UR[last(UR)])}（前月 ${pct(UR[last(UR)-1])}）`, `時薪年增 ${pct(at(yoyA(AHE),last(AHE)))}`]; }
   if(src==='retail') return [two(momA(RET),'零售銷售月增'), two(momA(CTRL),'控制組月增')];
   if(src==='gdp'){ const g=GS('gdp'), c=GS('fspdp'), t=last(g); return [`實質 GDP ${lab(GQ[t])} 季增年率 ${pct(g[t])}（前季 ${pct(g[t-1])}）`, `核心 GDP ${pct(c[t])}`]; }
-  if(src==='ism_m'){ const t=last(ISMM), c=ismCons('m'); return [`製造業 PMI ${fx(ISMM[t])}（前月 ${fx(ISMM[t-1])}）${c==null?'':`，比預期${c>=0?'高':'低'} ${fx(Math.abs(c))}`}`, `新訂單 ${fx(ISMNO[last(ISMNO)])}`]; }
-  if(src==='ism_s'){ const t=last(ISMS), c=ismCons('s'); return [`服務業 PMI ${fx(ISMS[t])}（前月 ${fx(ISMS[t-1])}）${c==null?'':`，比預期${c>=0?'高':'低'} ${fx(Math.abs(c))}`}`]; }
+  if(src==='ism_m'){ const t=last(ISMM), c=ismCons('m'); return [`製造業 PMI ${fx(ISMM[t])}（前月 ${fx(ISMM[t-1])}）${c==null?'':cmpShown(c,0)===0?'，符合預期':`，比預期${c>0?'高':'低'} ${fx(Math.abs(c))}`}`, `新訂單 ${fx(ISMNO[last(ISMNO)])}`]; }
+  if(src==='ism_s'){ const t=last(ISMS), c=ismCons('s'); return [`服務業 PMI ${fx(ISMS[t])}（前月 ${fx(ISMS[t-1])}）${c==null?'':cmpShown(c,0)===0?'，符合預期':`，比預期${c>0?'高':'低'} ${fx(Math.abs(c))}`}`]; }
   if(src==='claims'){ const t=last(ICSA); return [`初領失業金 ${fx(ICSA[t]/1000,0)}k（前週 ${fx(ICSA[t-1]/1000,0)}k）`, `4 週平均 ${fx(IC4[last(IC4)]/1000,0)}k`]; }
   return [];
 }
@@ -382,8 +382,9 @@ function releases(){
   const pub=DS.ism&&DS.ism.meta.pub||{}, nx=DS.ism&&DS.ism.meta.next||{};
   [[pub.m,'ISM 製造業','ism_m',true],[pub.s,'ISM 服務業','ism_s',true],[nx.m,'ISM 製造業','ism_m',false],[nx.s,'ISM 服務業','ism_s',false]].forEach(([d,n,s,a])=>{ if(d) o.push({d,n,src:s,arr:a}); });
   const sp=DS.spgi&&DS.spgi.meta.next||{}; if(sp.cmp) o.push({d:sp.cmp,n:`S&P Global PMI ${SPLAB}`,src:'spgi',arr:false});
-  // claims: the newest week held came out five days after it; the following weeks are not in yet, whatever today's date
-  if(WK.length){ const w=WK.at(-1); o.push({d:addD(w,5),n:'初領失業金',src:'claims',arr:true}); for(let k=1;k<=3;k++) o.push({d:addD(w,5+7*k),n:'初領失業金',src:'claims',arr:false}); }
+  // claims: the newest week's date is the one printed on the DOL release (a holiday moves it off Thursday), else five days after
+  // the week; the following weeks are not in yet, whatever today's date
+  if(WK.length){ const w=WK.at(-1), pb=DS.pulse.meta.pub; o.push({d:pb&&pb.week===w?pb.date:addD(w,5),n:'初領失業金',src:'claims',arr:true}); for(let k=1;k<=3;k++) o.push({d:addD(w,5+7*k),n:'初領失業金',src:'claims',arr:false}); }
   const seen=new Set(); return o.filter(x=>{ const key=x.d+x.src+x.arr; if(seen.has(key)) return false; seen.add(key); return true; }).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
 }
 function renderWeek(){
@@ -441,8 +442,8 @@ function renderMandate(){
   const P=IN('pce'), U=IN('ur'), pr=read(P), ur=read(U);
   const pi=P.trend[pr.tt], pi3=P.fast[pr.tf], u=U.fast[last(U.fast)], u3=U.trend[ur.tt];
   const ustar=X.sep&&X.sep.ur?X.sep.ur.at(-1):null, gp=pi-2, gu=ustar==null?null:u3-ustar;
-  $('#oMv').innerHTML=`物價：核心 PCE 年增 <b>${pct(pi)}</b>，比 2% 目標高 ${fx(gp)} 個百分點。就業：失業率 3 個月平均 <b>${pct(u3)}</b>`+
-    (gu==null?'。':`，${gu<0?'低於':'高於'} FOMC 對長期失業率的估計（${pct(ustar)}）${fx(Math.abs(gu))} 個百分點。`)+
+  $('#oMv').innerHTML=`物價：核心 PCE 年增 <b>${pct(pi)}</b>，${cmpShown(gp,0)===0?'等於 2% 目標':`比 2% 目標${gp>0?'高':'低'} ${fx(Math.abs(gp))} 個百分點`}。就業：失業率 3 個月平均 <b>${pct(u3)}</b>`+
+    (gu==null?'。':`，${cmpShown(gu,0)===0?`與 FOMC 對長期失業率的估計（${pct(ustar)}）相同`:`${gu<0?'低於':'高於'} FOMC 對長期失業率的估計（${pct(ustar)}）${fx(Math.abs(gu))} 個百分點`}。`)+
     (gu==null?'':` 以百分點計，目前離${Math.abs(gp)>Math.abs(gu)?'物價':'就業'}目標較遠。`);
   // price stability
   $('#oMp').innerHTML=`<h3>物價穩定 <span>目標：PCE 年增 2%</span></h3><div class="mbig ${gp>0.2?'bad':gp<-0.2?'cool':''}">${pct(pi)}<small>核心 PCE 年增 · ${lab(MO[pr.tt])}</small></div>`+
