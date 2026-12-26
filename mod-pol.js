@@ -99,7 +99,7 @@ const lC = lastI(RR_CORE), lT = lastI(RR_TRIM);
   if (M) {
     const nx = M.path.find(x => x.d >= today);
     const pick = ['2027', '2028'].map(y => [y, M.path.find(x => x.d === `${y}-12-31`)]).filter(([, x]) => x && x !== nx);
-    txt += ` 紐約聯準銀行 SME（${fmtDate(M.release)} 公布，會議 ${fmtDate(M.meeting)} 前調查）的中位數預期：` +
+    txt += ` 紐約聯準銀行 SME（問卷 ${fmtDate(M.release)} 發出，調查 ${fmtDate(M.meeting)} 會議前的看法）的中位數預期：` +
       (nx ? `${nx.h.replace(/\./g, '')} 會議後 <b>${f2(nx.p50)}%</b>、` : '') + pick.map(([y, x]) => `${y} 年底 ${f2(x.p50)}%`).join('、') +
       (M.lr ? `，長期 ${f2(M.lr.p50)}%` : '') + '。';
   }
@@ -195,7 +195,7 @@ const lC = lastI(RR_CORE), lT = lastI(RR_TRIM);
         (M.lr ? `<tr><td>長期</td><td class="vl" colspan="${S ? S.years.length : 3}">${f2(M.lr.p25)} / <b>${f2(M.lr.p50)}</b> / ${f2(M.lr.p75)}</td></tr>` : '') + '</tbody>';
     }
     document.getElementById('psep').innerHTML = h;
-    document.getElementById('pnote2').textContent = `資料來源：聯準會理事會 Summary of Economic Projections（${sd.map(fmtDate).join('、')}）；紐約聯準銀行 Survey of Market Expectations 資料檔（最新：${M ? fmtDate(M.release) : 'n.a.'} 公布，全體受訪者）。SEP 的利率中位數四捨五入到 0.1，點陣圖是 1/8 個百分點的區間中點；SME 數值為該行資料檔所列，四捨五入到小數點後兩位（例如 3.875 顯示為 3.88）。SME 結果約在會議後三週公布。`;
+    document.getElementById('pnote2').textContent = `資料來源：聯準會理事會 Summary of Economic Projections（${sd.map(fmtDate).join('、')}）；紐約聯準銀行 Survey of Market Expectations 資料檔（最新一期${M ? `問卷 ${fmtDate(M.release)} 發出` : ' n.a.'}，全體受訪者）。SEP 的利率中位數四捨五入到 0.1，點陣圖是 1/8 個百分點的區間中點；SME 數值為該行資料檔所列，四捨五入到小數點後兩位（例如 3.875 顯示為 3.88）。SME 結果約在會議後三週公布。`;
   })();
 })();
 

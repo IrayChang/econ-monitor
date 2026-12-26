@@ -1,1 +1,1 @@
-window.TEXT_HOLDS=[{"page": "policy", "text": "紐約聯準銀行 SME（Oct 14 2026 公布，會議 Oct 28 2026 前調查）的中位數預期：Jan 26-27 2027 會議後 4.13%、2027 年底 4.38%、2028 年底 3.63%，長期 3.38%。"}, {"page": "policy", "text": "資料來源：聯準會理事會 Summary of Economic Projections（Mar 18 2026、Jun 17 2026、Sep 16 2026、Dec 9 2026）；紐約聯準銀行 Survey of Market Expectations 資料檔（最新：Oct 14 2026 公布，全體受訪者）。"}];
+window.TEXT_HOLDS=[];
