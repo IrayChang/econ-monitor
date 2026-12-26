@@ -330,7 +330,9 @@ else if (KIND === 'price') document.getElementById('p2').innerHTML = `
 
 /* ---------- key points (CPI and PCE): pace, where this month's core came from, and the month's outliers ---------- */
 if ((DK === 'cpi' || DK === 'pce') && document.getElementById('kp')) (function keyPoints() {
-  const iC = IDX[C], a3 = ann(iC, 3), a6 = ann(iC, 6), w = i => IT[i].w;
+  const iC = IDX[C], a3 = ann(iC, 3), a6 = ann(iC, 6);
+  // the weight for the latest month's change is the share in the month before: PCE weights are stored that way, CPI's are the month's own
+  const w = i => DK === 'cpi' && IT[i].w != null && D.nsa[i][L] && D.nsa[i][L - 1] ? IT[i].w * D.nsa[i][L - 1] / D.nsa[i][L] : IT[i].w;
   // 1. pace: the 3-month annualized rate against the 6-month one; the 12-month rate when a year-ago index exists
   // said as a comparison of the two windows, so it cannot read as a contradiction of the headline's month-on-month verb
   const d36 = a3 != null && a6 != null ? a3 - a6 : null, way = d36 == null ? '' : d36 > 0.3 ? '，近 3 個月的速度快於近半年' : d36 < -0.3 ? '，近 3 個月的速度慢於近半年' : '，近 3 個月與近半年的速度相近';
@@ -533,7 +535,7 @@ document.getElementById('tbl').addEventListener('click', ev => {
 });
 
 /* ---------- contributions ---------- */
-// Weights: PCE and PPI have one for every month (D.wh, built in refresh.py). CPI: latest BLS relative importance, rolled back with each item's relative price (NSA),
+// Weights: PCE and PPI have one for every month (D.wh, built in refresh.py). CPI: the latest month's relative importance (refresh.py), rolled back with each item's relative price (NSA),
 // which is how relative importance drifts between basket updates. Contributions are approximate.
 const wAt = (i, t) => { if (HASWH && D.wh[i]) return D.wh[i][t];
   if (HASWH && i === REST && VPAR[REST] != null) { const a = D.wh[IDX[K.svc]], b = D.wh[IDX[K.ex]]; if (a && b && a[t] != null && b[t] != null) return a[t] - b[t]; } const p = has(D.nsa[i]) ? D.nsa[i] : D.sa[i]; return IT[i].w != null && p[t] != null && p[L] != null ? IT[i].w * p[t] / p[L] : null; };
