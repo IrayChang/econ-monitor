@@ -533,7 +533,7 @@ document.getElementById('tbl').addEventListener('click', ev => {
 });
 
 /* ---------- contributions ---------- */
-// Weights: latest BLS relative importance, rolled back with each item's relative price (NSA),
+// Weights: PCE and PPI have one for every month (D.wh, built in refresh.py). CPI: latest BLS relative importance, rolled back with each item's relative price (NSA),
 // which is how relative importance drifts between basket updates. Contributions are approximate.
 const wAt = (i, t) => { if (HASWH && D.wh[i]) return D.wh[i][t];
   if (HASWH && i === REST && VPAR[REST] != null) { const a = D.wh[IDX[K.svc]], b = D.wh[IDX[K.ex]]; if (a && b && a[t] != null && b[t] != null) return a[t] - b[t]; } const p = has(D.nsa[i]) ? D.nsa[i] : D.sa[i]; return IT[i].w != null && p[t] != null && p[L] != null ? IT[i].w * p[t] / p[L] : null; };
@@ -602,7 +602,7 @@ function drawStack() {
   const title = `Contributions to ${STK.node === IDX[A] ? K.long : K.tab + ': ' + nm(STK.node)}`;
   g += `<text x="${W / 2}" y="16" font-size="12.5" text-anchor="middle" style="fill:${css('--ink')}">${esc(title)}</text>`;
   g += `<text x="${W / 2}" y="31" font-size="11" text-anchor="middle" style="fill:${css('--ink')}">${MEAS[STK.m].sub}${MEAS[STK.m].add ? '' : ', Percentage Points'}</text>`;
-  g += `<text x="${x0 - 30}" y="${H - 4}" font-size="10">Source:  ${K.src}${narrow ? '' : KIND === 'nfp' ? '; contributions are job changes by industry' : KIND === 'retail' ? '; contributions from sales shares' : HASWH ? '; contributions from nominal shares' : '; contributions estimated from relative importance'}</text>`;
+  g += `<text x="${x0 - 30}" y="${H - 4}" font-size="10">Source:  ${K.src}${narrow ? '' : KIND === 'nfp' ? '; contributions are job changes by industry' : KIND === 'retail' ? '; contributions from sales shares' : DK === 'ppi' ? '; contributions from relative importance, moved with prices' : HASWH ? '; contributions from nominal shares' : '; contributions estimated from relative importance'}</text>`;
   g += `<line class="xh" y1="${y0}" y2="${y1}" stroke="${css('--axis')}" stroke-width=".6" visibility="hidden"/>`;
   el.innerHTML = `<div class="plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${g}</svg><div class="tip"></div></div><div class="tb"></div>`;
   // toolbar: breadcrumb, measure, range, legend
