@@ -453,6 +453,7 @@ function renderMandate(){
   const nfp=IN('nfp'), nr=read(nfp), icl=IN('icl'), cr=read(icl);
   $('#oMe').innerHTML=`<h3>充分就業 <span>參考：FOMC 長期失業率估計${ustar==null?'':' '+pct(ustar)}</span></h3><div class="mbig">${pct(u3)}<small>失業率（3 個月平均）· 最新一個月 ${pct(u)}</small></div>`+
     `<ul class="mrows"><li><span>非農就業 6 個月平均</span><b>${sg(nfp.trend[nr.tt],0)}k</b><i>最新 ${sg(nfp.fast[nr.tf],0)}k</i></li><li><span>初領失業金（月均）</span><b>${fx(icl.fast[cr.tf],0)}k</b></li>`+
+    (X.diff&&X.diff[1]!=null?`<li><span>就業擴散指數（BLS，50＝增減各半）</span><b>${fx(X.diff[1])}</b><i>6 個月 ${fx(X.diff[3])}</i></li>`:'')+
     wrow('wages','平均時薪年增')+wrow('hpw','紐約聯儲 HPW 勞動市場緊度')+`</ul>`;
   // chart: the last 24 months as a path in (unemployment, core PCE) space, the goal, and the FOMC's projected path
   const el=$('#oMc'), pts=[];
@@ -507,7 +508,8 @@ function renderEnv(){
   $('#oEnv').innerHTML=card('實質 GDP',pct(g.f),`${lab(GQ[g.x.tf])} 季增年率；年增 ${pct(g.v)}`,g.tn,'gdp')+
     card('民間國內最終購買',pct(cg.f),`季增年率；4 季平均 ${pct(cg.v)}`,cg.tn,'gdp')+
     card('零售控制組',pct(ct.f),`3 個月年化；年增 ${pct(ct.v)}`,ct.tn,'retail')+
-    card('ISM 製造業／服務業',`${fx(im.f)}／${fx(is.f)}`,'50 以上為擴張',im.tn,'ism');
+    card('ISM 製造業／服務業',`${fx(im.f)}／${fx(is.f)}`,'50 以上為擴張',im.tn,'ism')+
+    (X.nfci?card('金融條件（NFCI）',fx(X.nfci.v),`${{'-1':'比歷史平均寬鬆',0:'與歷史平均相同',1:'比歷史平均緊'}[cmpShown(X.nfci.v,0)]}；4 週前 ${fx(X.nfci.p4)}`,'','policy'):'');
 }
 // what to watch: releases and the FOMC meeting in the next two weeks, each with the question it will answer
 function renderNext(){
@@ -525,9 +527,9 @@ function renderNext(){
     claims:()=>`初領 4 週平均 ${fx(IC4[last(IC4)]/1000,0)}k：方向有沒有改變？`,
   };
   const items=rel.map(x=>({d:x.d,n:x.n,q:(Q[x.src]||(()=>''))(),href:PAGE[x.src]||x.src}));
-  if(nx&&nx.end<=addD(TODAY,30)){ const sme=X.sme&&X.sme.path.find(x=>x.d===nx.end);
+  if(nx&&nx.end<=addD(TODAY,30)){ const sme=X.sme&&X.sme.path.find(x=>x.d===nx.end); const sj=X.sep?X.sep.years.indexOf(nx.end.slice(0,4)):-1;   // the SEP median for the meeting's own year (observation 0080)
     items.push({d:nx.end,n:`FOMC 決議${nx.sep?'＋經濟預測（SEP）':''}`,href:'policy',fomc:1,
-      q:`目標區間 ${fx(X.range.lo)}–${fx(X.range.hi)}%${rnText}${sme?`；SME 中位數預期會後 ${fx(sme.p50)}%`:''}${X.sep?`；上次 SEP 的年底中位數 ${fx(X.sep.ffr[0])}%`:''}。${nx.sep?'新的點陣圖會不會改變明年的路徑？':''}`}); }
+      q:`目標區間 ${fx(X.range.lo)}–${fx(X.range.hi)}%${rnText}${sme?`；SME 中位數預期會後 ${fx(sme.p50)}%`:''}${sj>=0&&X.sep.ffr[sj]!=null?`；上次 SEP 的 ${X.sep.years[sj]} 年底中位數 ${fx(X.sep.ffr[sj])}%`:''}。${nx.sep?'新的點陣圖會不會改變明年的路徑？':''}`}); }
   items.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
   $('#oNx').innerHTML=items.length?items.map(x=>`<a class="nxr${x.fomc?' fomc':''}" href="#${x.href}"><span class="wkd">${dzh(x.d)}</span><span class="wkn">${esc(x.n)}</span><span class="nxq">${esc(x.q)}</span></a>`).join('')
     : '<p class="note">未來兩週沒有本站追蹤的數據公布。</p>';

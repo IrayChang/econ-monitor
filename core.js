@@ -109,7 +109,8 @@ function hv(el, o) {
     for (let i = s; i <= e; i++) {
       const sub = subOf(MO[i]), lab = ppy === 52 ? (i === s || subOf(MO[i - 1]) !== sub ? MON[sub - 1] : '') : ppy === 4 ? 'Q' + sub : MON[sub - 1];
       if (lab && (ppy !== 12 || n < 12 || (sub - 1) % 3 === 0)) g += `<text x="${X(i)}" y="${y1 + 14}" font-size="11" text-anchor="middle">${lab}</text>`;
-      if (yearStart(MO, i) || i === s) g += `<text x="${X(i)}" y="${y1 + 27}" font-size="11" text-anchor="${i === s ? 'start' : 'middle'}" font-weight="700">${MO[i].slice(0, 4)}</text>`;
+      const nextY = i === s ? MO.findIndex((_, j) => j > s && j <= e && yearStart(MO, j)) : -1;   // a range that starts just before a new year: that year's label would sit on this one
+      if (yearStart(MO, i) || i === s && !(nextY > 0 && X(nextY) - X(s) < 48)) g += `<text x="${X(i)}" y="${y1 + 27}" font-size="11" text-anchor="${i === s ? 'start' : 'middle'}" font-weight="700">${MO[i].slice(0, 4)}</text>`;
     }
   } else {
     const yrs = [...new Set(MO.slice(s, e + 1).map(m => m.slice(0, 4)))];
@@ -459,7 +460,7 @@ function layoutV2() {
     if (line) { const fs = document.createElement('span'); fs.className = 'fs'; fs.textContent = line; d.querySelector('summary').appendChild(fs); }
     // open by default: the first section, and the second too when no key charts were lifted above the sections
     const order = [...root.querySelectorAll('details.fold')].indexOf(d);
-    let open = order === 0 || (order === 1 && !key); try { const v = localStorage.getItem(store(title)); if (v) open = v === '1'; } catch (e) {}
+    let open = order === 0 || (order === 1 && !key) || !!d.querySelector('summary h2[data-open]'); try { const v = localStorage.getItem(store(title)); if (v) open = v === '1'; } catch (e) {}
     d.open = open;
     d.addEventListener('toggle', () => { try { localStorage.setItem(store(title), d.open ? '1' : '0'); } catch (e) {} });
   }

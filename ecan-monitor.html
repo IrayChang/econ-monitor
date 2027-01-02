@@ -42,6 +42,18 @@
     <div class="blist" id="brdList" hidden></div>
   </section>
 
+  <section id="dfx" hidden>
+    <h2 class="sec">Breadth of job gains</h2>
+    <p class="how">BLS 的就業擴散指數（employment diffusion index）看就業增加分布得廣不廣：把民間部門分成 250 個產業（製造業 72 個），計算就業增加的產業占比，加上就業不變的產業占比的一半。50 代表增加與減少的產業一樣多，高於 50 代表增加的產業較多。它不看各產業增加多少人，所以可以分辨總就業是由少數產業撐起，還是普遍增加。1 個月指數波動大，3 個月與 6 個月指數較能看出趨勢。</p>
+    <p class="lede" id="dfxTxt"></p>
+    <div class="tblw"><table id="dfxT"></table></div>
+    <div class="charts">
+      <div class="hv" id="dfx1"></div>
+      <div class="hv" id="dfx2"></div>
+    </div>
+    <p class="note">資料來源：BLS Current Employment Statistics，季調，最近兩個月為初值。</p>
+  </section>
+
   <h2 class="sec" id="compo">Components</h2>
   <p class="how">點表格裡的項目名稱，上方的堆疊圖會拆開它的下一層，下方的線圖畫出它與上一層；點堆疊圖的色塊或圖例可再往下拆。表格的欄位跟著堆疊圖的期間與衡量方式：3M、6M、YTD 顯示每月數字，2Y 以上顯示年度平均。共 <span id="nItems"></span> 個項目。</p>
   <div class="hv" id="stk" style="margin:12px 0 12px"></div>
@@ -383,6 +395,25 @@
   <h1 id="hd"></h1>
   <div id="pp1"></div>
 
+  <section id="stSec" hidden>
+  <h2 class="sec">FOMC statement: what changed</h2>
+  <p class="how">每次會議後的聲明措辭變動很少，改了哪些字往往就是委員會要傳達的訊息。下方把所選會議的聲明與前一次逐字比對：<span class="dd">紅色刪除線</span>是上次有、這次刪掉的文字，<span class="di">藍色底線</span>是這次新增的文字，其餘相同。比對由程式產生，原文取自聯準會理事會網站。</p>
+  <p class="lede" id="stH"></p>
+  <div id="stP"></div>
+  <div class="stbar"><label>會議 <select id="stSel"></select></label><span class="note" id="stK"></span></div>
+  <div id="stD" class="stdiff" lang="en"></div>
+  <p class="note" id="stN"></p>
+  </section>
+
+  <section id="miSec" hidden>
+  <h2 class="sec">FOMC minutes by topic</h2>
+  <p class="how">紀要在會議後三週公布，記錄與會者（participants，含沒有投票權的地方聯儲總裁）的討論，但不具名。左欄是依紀要寫成的中文整理，右欄是對應的英文原文；粗體標出原文用來表示人數的字詞，例如 almost all、most、many、several、a couple。這些字詞沒有官方的人數定義。</p>
+  <p class="lede" id="miH"></p>
+  <div class="mitoc" id="miToc"></div>
+  <div id="miB"></div>
+  <p class="note" id="miN"></p>
+  </section>
+
   <h2 class="sec">Policy settings</h2>
   <p class="how">聯準會用一組管理利率把隔夜利率留在目標區間內：準備金利率（IORB）是主要工具，隔夜逆回購（ON RRP）利率是下限，常備附買回操作（SRP）利率是上限。市場利率的細節見 Money markets 頁。</p>
   <div class="tblw"><table id="pt"></table></div>
@@ -415,7 +446,7 @@
   </div>
 
   <section id="fcSec" hidden>
-  <h2 class="sec">Financial conditions</h2>
+  <h2 class="sec" data-open="1">Financial conditions (NFCI)</h2>
   <p class="how">實質利率只看政策利率本身；政策對經濟的影響還要透過公債殖利率、房貸利率、信用利差與股價傳遞。芝加哥聯準銀行的全國金融條件指數（NFCI）綜合 105 個貨幣市場、債市、股市與銀行體系（含影子銀行）的指標，每週更新，以 1971 年以來的資料標準化成平均 0、標準差 1：大於 0 代表金融條件比歷史平均緊，小於 0 代表比平均寬鬆。它拆成風險、信用、槓桿三類的貢獻。調整後指數（ANFCI）扣掉與景氣相關的部分，看金融條件相對於當下經濟狀況的鬆緊。舊金山聯準銀行的代理聯邦資金利率（proxy funds rate）用 12 個公債利率、房貸利率與借款利差，換算成「這樣的金融條件通常對應多高的聯邦資金利率」；聯準會的前瞻指引與資產負債表操作也會影響金融條件，所以它高於實際的 EFFR，代表整體金融條件比政策利率本身所代表的更緊。</p>
   <p class="lede" id="lfc"></p>
   <div class="charts">

@@ -48,6 +48,41 @@ const lC = lastI(RR_CORE), lT = lastI(RR_TRIM);
   document.getElementById('prr').innerHTML = rr;
 })();
 
+/* ---------- the FOMC statement against the one before, word for word ---------- */
+(function statement() {
+  const ST = Q.stmts || []; if (!ST.length) return;
+  document.getElementById('stSec').hidden = false;
+  const sel = document.getElementById('stSel'), $i = id => document.getElementById(id);
+  sel.innerHTML = ST.map((s, i) => `<option value="${i}">${fmtDate(s.d)}（對比 ${fmtDate(s.p)}）</option>`).join('');
+  const show = i => {
+    const s = ST[i], n = op => s.diff.flat().filter(x => x[0] === op).reduce((a, x) => a + x[1].split(' ').length, 0), add = n('+'), cut = n('-');
+    $i('stH').innerHTML = s.headline ? `<b>${zhDate(s.d)}會議：</b>${esc(s.headline)}` : `${zhDate(s.d)}會議的聲明與 ${zhDate(s.p)}相比，新增 ${add} 個字、刪除 ${cut} 個字。`;
+    $i('stP').innerHTML = s.points.length ? `<dl class="stpt">${s.points.map(p => `<dt>${esc(p.label)}</dt><dd>${esc(p.zh)}</dd>`).join('')}</dl>` : '';
+    $i('stK').textContent = add + cut ? `新增 ${add} 個英文字，刪除 ${cut} 個` : '兩份聲明文字相同';
+    $i('stD').innerHTML = s.diff.map(p => `<p>${p.map(([o, x]) => o === '=' ? esc(x) : o === '-' ? `<del>${esc(x)}</del>` : `<ins>${esc(x)}</ins>`).join(' ')}</p>`).join('');
+    $i('stN').innerHTML = `原文：<a href="${esc(s.url)}" target="_blank" rel="noopener">${fmtDate(s.d)} 聲明</a>、<a href="${esc(s.purl)}" target="_blank" rel="noopener">${fmtDate(s.p)} 聲明</a>（聯準會理事會）。${s.points.length ? '差異重點由 Claude 撰寫，引用的原文由程式逐字核對。' : ''}`;
+  };
+  sel.addEventListener('change', () => show(+sel.value)); show(0);
+})();
+
+/* ---------- the minutes by topic: a Chinese digest beside the passages it rests on (pipeline/fomc_text.py checks them word for word) ---------- */
+(function minutes() {
+  const M = Q.minutes, P = Q.minutes_pending; if (!M) return;
+  document.getElementById('miSec').hidden = false;
+  const $i = id => document.getElementById(id);
+  // the words the minutes use for how many participants held a view
+  const WHO = /\b(all participants|almost all(?: participants)?|the vast majority|a majority(?: of participants)?|most(?: participants)?|many(?: participants)?|a number of(?: participants)?|several(?: participants)?|some(?: participants)?|a few(?: other)?(?: participants)?|a couple(?: of participants)?|none|participants generally)\b/gi;
+  const first = s => esc(s).replace(/(^|\. )([^.]*)/g, (m, a, b) => { let n = 0; return a + b.replace(WHO, w => n++ ? w : `<b>${w}</b>`); });   // the first such word of each sentence
+  const qs = (a, d) => a.map(q => `<blockquote lang="en">${first(q)}</blockquote>`).join('');
+  $i('miH').innerHTML = `<b>${zhDate(M.d)}會議：</b>${esc(M.headline)}`;
+  $i('miToc').innerHTML = M.topics.map(t => `<button type="button" data-k="${t.key}">${esc(t.name)}</button>`).join('');
+  $i('miToc').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) document.getElementById('mi-' + b.dataset.k).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+  $i('miB').innerHTML = M.topics.map(t => `<article class="mit" id="mi-${t.key}"><div><h3>${esc(t.name)}</h3><p>${esc(t.zh)}</p>${t.change ? `<p class="chg"><span>與 ${zhDate(M.p)}會議相比</span>${esc(t.change)}</p>` : ''}</div>` +
+    `<div class="orig">${qs(t.quotes)}${t.prev_quotes && t.prev_quotes.length ? `<details><summary>${fmtDate(M.p)} 紀要原文</summary>${qs(t.prev_quotes)}</details>` : ''}</div></article>`).join('');
+  $i('miN').innerHTML = `原文：<a href="${esc(M.url)}" target="_blank" rel="noopener">${fmtDate(M.d)} 會議紀要</a>${M.purl ? `、<a href="${esc(M.purl)}" target="_blank" rel="noopener">${fmtDate(M.p)} 會議紀要</a>` : ''}（聯準會理事會）。中文整理由 Claude 依紀要撰寫，引用的原文由程式逐字核對。` +
+    (P ? `較新的 <a href="${esc(P.url)}" target="_blank" rel="noopener">${fmtDate(P.d)} 會議紀要</a>已公布，中文整理尚未完成。` : '');
+})();
+
 /* ---------- policy settings table ---------- */
 (function settings() {
   const rows = [['聯邦資金目標區間：下限', FFTL], ['聯邦資金目標區間：上限', FFTU], ['準備金利率（IORB）', IORB], ['隔夜逆回購利率（ON RRP，下限）', RRPR],

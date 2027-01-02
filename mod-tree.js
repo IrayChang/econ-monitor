@@ -460,6 +460,35 @@ if (KIND === 'nfp') {
   el2.addEventListener('click', ev => { const b = ev.target.closest('button[data-hh]'); if (!b) return; const c = CH.ch5; c.st.ids = [{ i: +b.dataset.hh, ax: 'L' }]; c.st.m = IT[+b.dataset.hh].u === '%' ? 'lvl' : 'yoy'; c.save(); document.getElementById('ch5').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 }
 
+/* ---------- payrolls: BLS diffusion indexes, how widely job gains are spread ---------- */
+if (KIND === 'nfp' && D.diff) (function jobBreadth() {
+  const P1 = D.diff['0500000021'], P3 = D.diff['0500000022'], P6 = D.diff['0500000023'], M1 = D.diff['3000000021'], M3 = D.diff['3000000022'], M6 = D.diff['3000000023'];
+  let t = L; while (t >= 0 && P1[t] == null) t--; if (t < 12) return;
+  document.getElementById('dfx').hidden = false;
+  const pre = a => { const x = a.filter((v, i) => v != null && M[i] >= '2015-01' && M[i] <= '2019-12'); return x.length ? x.reduce((p, c) => p + c, 0) / x.length : null; };
+  const side = (v, n) => ({ 1: `${n}增加的產業比減少的多`, 0: `${n}增加與減少的產業一樣多`, '-1': `${n}減少的產業比增加的多` })[cmpShown(v, 50)];
+  const than = (v, p) => dirWord(v, p, '高於', '等於', '低於');
+  document.getElementById('dfxTxt').innerHTML = `${mzh(M[t])}民間部門 1 個月擴散指數 <b>${f1(P1[t])}</b>，${than(P1[t], P1[t - 1])}前月的 ${f1(P1[t - 1])}，${side(P1[t], '就業')}；` +
+    `6 個月指數 <b>${f1(P6[t])}</b>，${than(P6[t], P6[t - 12])}一年前的 ${f1(P6[t - 12])}，${than(P6[t], pre(P6))} 2015–2019 年平均的 ${f1(pre(P6))}。製造業 1 個月指數 ${f1(M1[t])}，6 個月指數 ${f1(M6[t])}。`;
+  const rows = [['民間部門（250 個產業）'], ['1 個月', P1], ['3 個月', P3], ['6 個月', P6], ['製造業（72 個產業）'], ['1 個月', M1], ['3 個月', M3], ['6 個月', M6]];
+  document.getElementById('dfxT').innerHTML = `<thead><tr><th>擴散指數，50＝增減各半</th><th class="vl">${mlab(M[t])} '${M[t].slice(2, 4)}</th><th>${mlab(M[t - 1])}</th><th>${mlab(M[t - 2])}</th><th class="vl">6 個月前</th><th>12 個月前</th><th class="vl">2015–19 平均</th></tr></thead><tbody>` +
+    rows.map(([n, a]) => !a ? `<tr class="gh"><td colspan="7">${n}</td></tr>` : `<tr><td>${n}</td><td class="vl"><b>${f1(a[t])}</b></td><td>${f1(a[t - 1])}</td><td>${f1(a[t - 2])}</td><td class="vl">${f1(a[t - 6])}</td><td>${f1(a[t - 12])}</td><td class="vl">${f1(pre(a))}</td></tr>`).join('') + '</tbody>';
+  const RR = { '2Y': 24, '5Y': 60, Max: 0 };
+  const draw1 = (id, title, sr) => {
+    const el = document.getElementById(id); el.innerHTML = '<div class="plot"></div><div class="tb"></div>';
+    const plot = el.querySelector('.plot'), tb = el.querySelector('.tb'); let r = store.get(id) || '2Y'; if (!(r in RR)) r = '2Y';
+    const draw = () => {
+      hv(plot, { W: 460, H: 330, months: M.slice(0, t + 1), start: RR[r] ? Math.max(0, t + 1 - RR[r]) : 0, title, sub: 'Diffusion Index, SA, 50 = equal balance', src: 'Bureau of Labor Statistics', ref: 50,
+        series: sr.map(([name, a, c]) => ({ name, v: a.slice(0, t + 1), c, axis: 'L' })), fmt: v => v.toFixed(2) });
+      tb.innerHTML = `<span class="seg" role="group" aria-label="Range">${Object.keys(RR).map(k => `<button type="button" data-r="${k}" aria-pressed="${k === r}">${k}</button>`).join('')}</span>`;
+    };
+    tb.addEventListener('click', ev => { const b = ev.target.closest('button[data-r]'); if (!b) return; r = b.dataset.r; store.set(id, r); draw(); });
+    refit(el, draw); draw(); SC[id] = { draw };
+  };
+  draw1('dfx1', 'Employment Diffusion Index: Total Private', [['1-month', P1, '--c1'], ['6-month', P6, '--c2']]);
+  draw1('dfx2', 'Employment Diffusion Index: Manufacturing', [['1-month', M1, '--c1'], ['6-month', M6, '--c2']]);
+})();
+
 /* ---------- drill-down table ---------- */
 // average-level % change of year yr over yr-1, over months 1..upTo (12 = full year, less = year to date)
 function annual(i, yr, upTo = 12) {

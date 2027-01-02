@@ -1,1 +1,1 @@
-window.TEXT_HOLDS=[{"page": "overview", "text": "目標區間 4.00–4.25%；SME 中位數預期會後 4.13%；上次 SEP 的年底中位數 4.10%。"}];
+window.TEXT_HOLDS=[];

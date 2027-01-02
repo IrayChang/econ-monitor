@@ -261,7 +261,7 @@ details.fold>summary:focus-visible{outline:2px solid var(--brand);outline-offset
 details.fold .fs{font-size:14.5px;color:var(--muted);line-height:1.6;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 details.fold[open] .fs{display:none}
 details.fold>.fb{padding:2px 0 26px}
-@media (max-width:640px){details.fold>summary{grid-template-columns:1fr}.kp{padding:14px 14px 12px}.kp li{grid-template-columns:1fr;gap:4px}.kpt{justify-self:start;padding:4px 8px}}
+@media (max-width:640px){details.fold>summary{grid-template-columns:minmax(0,1fr)}.v2 details.fold h2.sec{white-space:normal}.kp{padding:14px 14px 12px}.kp li{grid-template-columns:1fr;gap:4px}.kpt{justify-self:start;padding:4px 8px}}
 @media (prefers-reduced-motion:reduce){details.fold>summary::before{transition:none}}
 /* method notes */
 details.howd{margin:0 0 12px}
@@ -284,3 +284,29 @@ details.howd[open]>summary{margin-bottom:6px}
 #blist tr.cur td{background:var(--hl)}
 #blist a{color:var(--ink)}
 #pwt a,#pwl a{color:var(--brand)}
+
+/* ---------- FOMC statement comparison and minutes ---------- */
+.stbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:16px 0 8px;font-size:14px}
+.stbar select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--frame);border-radius:4px;padding:5px 8px;max-width:100%}
+.stdiff{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:16px 22px}
+.v2 #app .stdiff p{max-width:none;margin:0 0 12px;font-size:15.5px;line-height:1.75}
+.stdiff p:last-child{margin-bottom:0}
+.stdiff del,.dd{color:var(--rd);text-decoration:line-through}
+.stdiff ins,.di{color:var(--bl);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.stpt{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 20px;margin:6px 0 0;max-width:46em;font-size:16px;line-height:1.8}
+.stpt dt{font-weight:600;color:var(--brand)}
+.stpt dd{margin:0}
+.mitoc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.mitoc button{font:500 13.5px/1 "Inter","Noto Sans TC",sans-serif;color:var(--ink);background:var(--chip);border:0;border-radius:4px;padding:9px 12px;cursor:pointer}
+.mitoc button:hover{color:var(--brand)}
+.mitoc button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.mit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;padding:20px 0;border-top:1px solid var(--rule);scroll-margin-top:12px}
+.mit h3{font-size:18px;margin:0 0 8px}
+.v2 #app .mit p{font-size:16px;line-height:1.85;margin:0 0 10px}
+.v2 #app .mit .chg{font-size:14.5px;color:var(--muted)}
+.chg span{display:block;font-weight:600;color:var(--brand)}
+.mit blockquote{margin:0 0 12px;padding:0;font-size:14.5px;line-height:1.7;color:var(--ink)}
+.orig details summary{cursor:pointer;font-size:13px;color:var(--muted);margin-bottom:8px}
+.orig details blockquote{color:var(--muted)}
+#stN a,#miN a{color:var(--brand)}
+@media (max-width:760px){.stpt{grid-template-columns:minmax(0,1fr);gap:2px}.stpt dd{margin-bottom:10px}.mit{grid-template-columns:minmax(0,1fr)}.stdiff{padding:14px}}
